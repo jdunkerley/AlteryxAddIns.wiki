@@ -1,8 +1,8 @@
 This is a walkthrough of creating a custom tool for Alteryx using the Omnibus framework. The tool we are going to create is an XML Input tool along the lines of the JSON Input tool.
 
-It based on version 0.5.2 Nuget packages.
+It based on version 0.5.2 of the Omnibus.Framework Nuget packages.
 
-The TL:DR; sections will contain a few extra details. But feel free to skip!
+The TL:DR; sections will contain a few extra details, but feel free to skip!
 
 ## Prerequisites
 
@@ -34,6 +34,8 @@ The process was developed on Windows 10 and has dependencies on PowerShell versi
 - After this your project should look like this:
   [[assets/newTool/Solution Explorer.jpg|alt=Project Layout]]
 
+<div style="background-color:#444">
+
 ### TL:DR; - Package Actions
 
 - Installation of the Omnibus.Framework.Shared will do a couple of things to your project
@@ -51,7 +53,7 @@ The process was developed on Windows 10 and has dependencies on PowerShell versi
     - They are set to copy to the output directory on a build
     - *I still have to see what happens when I upgrade the packages expect there will be a warning message*
 
----
+</div>
 
 ## Creating The Required Classes
 
@@ -81,13 +83,15 @@ namespace OmniBus.XmlTools
 }
 ```
 
-### TL:DR; - Configuration Clas
+<div style="background-color:#444">
+
+### TL:DR; - Configuration Class
 
 This class will hold the configuration of the object. It is also responsible for creating the Default Annotation for the tool, using the ToString method of the class. To get started, we will just create an empty class returning an empty string:
 
 **Note:** The serialiser in the framework is pretty basic at the moment and can't cope with complex objects or properties. Currently just numeric types, strings and dates. This will be improved in the next version of the framework.
 
----
+</div>
 
 ### Create the Engine Class
 
@@ -108,11 +112,13 @@ namespace OmniBus.XmlTools
 }
 ```
 
+<div style="background-color:#444">
+
 ### TL:DR; - Engine Class
 
 The engine class is the guts of the tool. The ***Omnibus.Framework*** package has a *BaseEngine&lt;TConfig&gt;* which has the interface needed by Alteryx *INetPlugIn*.
 
----
+</div>
 
 ### Create the Plug In Class
 
@@ -135,13 +141,15 @@ namespace OmniBus.XmlTools
 }
 ```
 
+<div style="background-color:#444">
+
 ### TL:DR; - Plug In Class
 
 This class tells Alteryx Designer about the class. The ***Omnibus.Framework.GUI*** package has a *BaseTool&lt;TConfig,TEngine&gt;* which will provide all the bootstrapping needed for Alteryx. It also will provide a PropertyGrid as a property grid for Alteryx.
 
 If you move to an HTML designer then this class isn't needed. However, for getting started and debugging this place holder class and GUI is an easy way forward.
 
----
+</div>
 
 ## Install Into Alteryx And Check All Is Working
 
@@ -151,11 +159,24 @@ If you move to an HTML designer then this class isn't needed. However, for getti
 - Accept In UAC
 - Start Debugging within Visual Studio
 - Alteryx Should Start and a new entry in the ribbon should be there [[assets/newTool/NewToolGroup.jpg|alt=new Tool Group]]
+- Exit Alteryx
+
+<div style="background-color:#444">
 
 ### TL:DR; - Install.bat
 
 - This batch file uses PowerShell to Request UAC and then calls *Scripts/Installer.ps1*.
 - The batch file specifies the name of the Ini file which will be written to Alteryx's *Settings\AdditionalPlugins\* folder (the 2nd parameter in the Argument list)
 - It also specifies the ToolGroup (the 3rd parameter) for Alteryx to add the tool.
+- The Ini file will tell Alteryx where to load the DLL from and where to place it in the ribbon:
 
----
+```
+[Settings]
+x64Path=C:\OneDrive\MyDocs\Visual Studio 2017\Projects\OmniBus.XmlTools\bin\Debug
+x86Path=C:\OneDrive\MyDocs\Visual Studio 2017\Projects\OmniBus.XmlTools\bin\Debug
+ToolGroup=OmniBus.XmlTools
+```
+</div>
+
+## Add an Output Property, Set up Meta Data and return some records
+
