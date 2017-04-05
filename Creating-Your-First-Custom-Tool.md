@@ -1,6 +1,6 @@
 This is a walkthrough of creating a custom tool for Alteryx using the Omnibus framework. The tool we are going to create is an XML Input tool along the lines of the JSON Input tool.
 
-It based on version 0.5.2 of the Omnibus.Framework Nuget packages. 
+It based on version 0.5.2 of the Omnibus.Framework Nuget packages.
 
 I have Xml documentation on the code samples but this is optional.
 
@@ -201,3 +201,15 @@ using OmniBus.Framework.Interfaces;
 >   - *This will be covered in the next walkthrough*
 
 ## Return Metadata and a Mock row to Alteryx
+
+- As we have no Input connections we need to override `PI_PushAllRecords` in the Engine class
+
+> ### TL:DR; Engine Overrides
+> - You can override various functions of the Engine [[assets\newTool\Overrides.jpg|alt=Available Overrides]]
+> - This permits you to get to the raw Alteryx SDK if you need
+> - `ShowDebugMessages` allows you turn on error trapping
+>   - Override with a lambda expression returning `true` and extra details will be shown in the the Designer
+> - If you override the `PI_Add` connections methods, you will need to call through to the base method for the framework to work correctly.
+> - There isn't access to the `PI_Close` or the `PI_Init` methods.
+>   - `OnInitCalled` allows you to do initialisation after the Framework has handled it.
+>   - `OnCloseCalled` will be added in a later version
