@@ -1,6 +1,8 @@
 This is a walkthrough of creating a custom tool for Alteryx using the Omnibus framework. The tool we are going to create is an XML Input tool along the lines of the JSON Input tool.
 
-It based on version 0.5.2 of the Omnibus.Framework Nuget packages.
+It based on version 0.5.2 of the Omnibus.Framework Nuget packages. 
+
+I have Xml documentation on the code samples but this is optional.
 
 The TL:DR; sections will contain a few extra details, but feel free to skip!
 
@@ -34,7 +36,7 @@ The process was developed on Windows 10 and has dependencies on PowerShell versi
 - After this your project should look like this:
   [[assets/newTool/Solution Explorer.jpg|alt=Project Layout]]
 
-> ### TL:DR; - Package Actions
+> ### TL:DR; Package Actions
 >
 > - Installation of the Omnibus.Framework.Shared will do a couple of things to your project
 >   - It sets the target platform to be 64-bit
@@ -79,7 +81,7 @@ namespace OmniBus.XmlTools
 }
 ```
 
-> ### TL:DR; - Configuration Class
+> ### TL:DR; Configuration Class
 >
 > This class will hold the configuration of the object. It is also responsible for creating the Default Annotation for the tool, using the ToString method of the class. To get started, we will just create an empty class returning an empty string:
 >
@@ -129,7 +131,7 @@ namespace OmniBus.XmlTools
 }
 ```
 
-> ### TL:DR; - Plug In Class
+> ### TL:DR; Plug In Class
 >
 > This class tells Alteryx Designer about the class. The ***Omnibus.Framework.GUI*** package has a *BaseTool&lt;TConfig,TEngine&gt;* which will provide all the bootstrapping needed for Alteryx. It also will provide a PropertyGrid as a property grid for Alteryx.
 >
@@ -143,21 +145,59 @@ namespace OmniBus.XmlTools
 - Accept In UAC
 - Start Debugging within Visual Studio
 - Alteryx Should Start and a new entry in the ribbon should be there [[assets/newTool/NewToolGroup.jpg|alt=new Tool Group]]
+- It is helpful to pin this ToolGroup so you can easily get to it
 - Exit Alteryx
 
-> ### TL:DR; - Install.bat
+> ### TL:DR; Install.bat
 >
 > - This batch file uses PowerShell to Request UAC and then calls *Scripts/Installer.ps1*.
 > - The batch file specifies the name of the Ini file which will be written to Alteryx's *Settings\AdditionalPlugins\* folder (the 2nd parameter in the Argument list)
 > - It also specifies the ToolGroup (the 3rd parameter) for Alteryx to add the tool.
 > - The Ini file will tell Alteryx where to load the DLL from and where to place it in the ribbon:
-> 
-> ```
+>
+> ``` batch
 > [Settings]
 > x64Path=C:\OneDrive\MyDocs\Visual Studio 2017\Projects\OmniBus.XmlTools\bin\Debug
 > x86Path=C:\OneDrive\MyDocs\Visual Studio 2017\Projects\OmniBus.XmlTools\bin\Debug
 > ToolGroup=OmniBus.XmlTools
 > ```
 
-## Add an Output Property, Set up Meta Data and return some records
+## Add an Output Connection
 
+- Go back to Engine class
+- Add using statements for `OmniBus.Framework.Attributes` and `OmniBus.Framework.Interfaces`:
+
+```csharp
+using OmniBus.Framework.Attributes;
+using OmniBus.Framework.Interfaces;
+```
+
+- Add a new Property of type *IOutputHelper* with a *get* and *set* called Output
+- Add a CharLabel attribute with 'O' as a parameter to the class. It should look like:
+
+```csharp
+        /// <summary>
+        ///     Gets or sets the output stream.
+        /// </summary>
+        [CharLabel('O')]
+        public IOutputHelper Output { get; set; }
+```
+
+- Rerun the debugger
+- Drag the new tool to workflow
+- It should have an O output connection and the Configuration panel should show an empty Property grid. Alteryx won't be happy yet as the tool isn't ready yet (hence the error) [[assets/newTool/InitialTool.jpg|alt=Tool and Designer]]
+
+> ### TL:DR; Connections In Omnibus Framework
+>
+> - The framework looks for all *IOutputHelper* properties as output connections
+> - The `CharLabel` attribute is optional and adds a letter label if found
+> - If you have more than one then ordering is by default by Property name
+> - You can use an `Ordering` attribute to override the name ordering
+> - While this walkthrough is not going to deal with Input connections, they work in a similar way
+>   - The framework searches for `IInputProperty`
+>   - They should be `readonly` auto properties (i.e. no `set` needed)
+>   - The base constructor will set them up with instance classes
+>   - There are events allowing you to hook into the life cycle from Alteryx
+>   - *This will be covered in the next walkthrough*
+
+## Return Metadata and a Mock row to Alteryx
