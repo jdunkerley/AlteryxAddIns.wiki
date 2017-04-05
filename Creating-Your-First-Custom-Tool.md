@@ -12,7 +12,7 @@ The OmniBus Framework is built on top of .Net 4.5. As I believe this is a requir
 The process was developed on Windows 10 and has dependencies on PowerShell version 3.0 or above. This was installed inside Windows 8 and can be downloaded for Windows 7 if needed.
 
 ## Getting Set Up
-- Open Visual Studio [[https://github.com/jdunkerley/AlteryxAddIns/wiki/blob/master/assets/newTool/OpenVisualStudio.jpg|alt=Open Visual Studio]]
+- Open Visual Studio [[assets/newTool/OpenVisualStudio.jpg|alt=Open Visual Studio]]
 
 - Create a New C# Class Library Project (File => New Project... or Ctrl-Shift-N)
   - This must be a **Windows Classic Desktop**, not .Net Core or .Net Standard
