@@ -16,6 +16,8 @@ The OmniBus Framework is built on top of .Net 4.5. As I believe this is a requir
 
 The process was developed on Windows 10 and has dependencies on PowerShell version 3.0 or above. This was installed inside Windows 8 and can be downloaded for Windows 7 if needed.
 
+***As the Omnibus also use this library, you need to ensure you either remove them or are running the same version of them as the packages. If not then you may find some issues with compatibility.***
+
 ## Getting Set Up
 
 - Open Visual Studio [[assets/newTool/OpenVisualStudio.jpg|alt=Open Visual Studio]]
@@ -71,11 +73,11 @@ I like calling the engine class *&lt;PlugIn&gt;Engine* and the configuration cla
 ``` csharp
 namespace OmniBus.XmlTools
 {
-    /// <summary>
-    /// Configuration Class for <see cref="XmlInputEngine"/>
-    /// </summary>
+    /// <summary>Configuration Class for <see cref="XmlInputEngine"/></summary>
     public class XmlInputConfig
     {
+        /// <summary>Returns a string that represents the current object.</summary>
+        /// <returns>A string that represents the current object, used as the Default Annotation for Alteryx.</returns>
         public override string ToString() => string.Empty;
     }
 }
@@ -97,9 +99,7 @@ using OmniBus.Framework;
 
 namespace OmniBus.XmlTools
 {
-    /// <summary>
-    /// Read An Xml File Into Alteryx
-    /// </summary>
+    /// <summary>Read An Xml File Into Alteryx.</summary>
     public class XmlInputEngine : BaseEngine<XmlInputConfig>
     {
     }
@@ -122,9 +122,7 @@ using OmniBus.Framework;
 
 namespace OmniBus.XmlTools
 {
-    /// <summary>
-    /// Tell Alteryx About The Config And Engine
-    /// </summary>
+    /// <summary>Tell Alteryx About The Config And Engine.</summary>
     public class XmlInput : BaseTool<XmlInputConfig, XmlInputEngine>, IPlugin
     {
     }
@@ -176,16 +174,15 @@ using OmniBus.Framework.Interfaces;
 - Add a CharLabel attribute with 'O' as a parameter to the class. It should look like:
 
 ```csharp
-        /// <summary>
-        ///     Gets or sets the output stream.
-        /// </summary>
+        /// <summary>Gets or sets the output stream.</summary>
         [CharLabel('O')]
         public IOutputHelper Output { get; set; }
 ```
 
 - Rerun the debugger
 - Drag the new tool to workflow
-- It should have an O output connection and the Configuration panel should show an empty Property grid. Alteryx won't be happy yet as the tool isn't ready yet (hence the error) [[assets/newTool/InitialTool.jpg|alt=Tool and Designer]]
+- It should have an O output connection and the Configuration panel should show an empty Property grid. [[assets/newTool/InitialTool.jpg|alt=Tool and Designer]]
+- If run the workflow all should be happy but no data will be pushed to the output.
 
 > ### TL:DR; Connections In Omnibus Framework
 >
@@ -202,7 +199,49 @@ using OmniBus.Framework.Interfaces;
 
 ## Return Metadata and a Mock row to Alteryx
 
+- By default the Omnibus Framework, does not return debug messages to the UI. This can be useful and is worthwhile at an early. Add the following block to the engine class:
+
+```csharp
+#if DEBUG
+        /// <summary>Tells Alteryx whether to show debug error messages or not.</summary>
+        /// <returns>A value indicating whether to show debug error messages or not.</returns>
+        public override bool ShowDebugMessages() => true;
+#endif
+```
+
 - As we have no Input connections we need to override `PI_PushAllRecords` in the Engine class
+- Our first task is to define the meta data. This tool wil output 2 columns in its first version:
+  - XPath
+  - InnerText value
+  - InnerXml value
+
+  ``` csharp
+        /// <summary>
+        ///     The PI_PushAllRecords function pointed to by this property will be called by the Alteryx Engine when the plugin
+        ///     should provide all of it's data to the downstream tools.
+        ///     This is only pertinent to tools which have no upstream (input) connections (such as the Input tool).
+        /// </summary>
+        /// <param name="nRecordLimit">
+        ///     The nRecordLimit parameter will be &lt; 0 to indicate that there is no limit, 0 to indicate
+        ///     that the tool is being configured and no records should be sent, or &gt; 0 to indicate that only the requested
+        ///     number of records should be sent.
+        /// </param>
+        /// <returns>Return true to indicate you successfully handled the request.</returns>
+        public override bool PI_PushAllRecords(long nRecordLimit)
+        {
+            this.Output.Init(
+                FieldDescription.CreateRecordInfo(
+                    new FieldDescription("XPath", FieldType.E_FT_V_WString),
+                    new FieldDescription("InnerText", FieldType.E_FT_V_WString),
+                    new FieldDescription("InnerXml", FieldType.E_FT_V_WString)));
+
+            return true;
+        }
+  ```
+
+- Rerun the debugger
+- Drag the new tool onto the workflow run it and then we can look at the Browse Anywhere output.[[assets\newTool\InitialMetaDat.jpg|alt=Initial Browse Output]]
+
 
 > ### TL:DR; Engine Overrides
 > - You can override various functions of the Engine [[assets\newTool\Overrides.jpg|alt=Available Overrides]]
@@ -213,3 +252,9 @@ using OmniBus.Framework.Interfaces;
 > - There isn't access to the `PI_Close` or the `PI_Init` methods.
 >   - `OnInitCalled` allows you to do initialisation after the Framework has handled it.
 >   - `OnCloseCalled` will be added in a later version
+
+> ### TL:DR; Field Sizes
+> - The Omnibus framework will set the size parameter itself for various types
+> - For variable length strings it default to 1,073,741,824 as a maximum length
+> - For fixed length string fields you must set a size
+> - You must set a size and scale for fixed decimals
