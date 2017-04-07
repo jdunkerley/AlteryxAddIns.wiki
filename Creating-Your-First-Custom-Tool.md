@@ -255,7 +255,7 @@ using OmniBus.Framework.Interfaces;
   - Otherwise you should limit at that amount.
 
 - Rerunning the debugger we can see the new message in the Messages pane:
-[[assets\newTool\nRecordLimit.jpg|alt=Record Limit Messages]]
+[[assets/newTool/nRecordLimit.jpg|alt=Record Limit Messages]]
 
 - Lets add a function returning a set XmlNodes
 
