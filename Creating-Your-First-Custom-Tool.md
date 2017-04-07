@@ -240,7 +240,7 @@ using OmniBus.Framework.Interfaces;
   ```
 
 - Rerun the debugger
-- Drag the new tool onto the workflow run it and then we can look at the Browse Anywhere output.[[assets\newTool\InitialMetaDat.jpg|alt=Initial Browse Output]]
+- Drag the new tool onto the workflow run it and then we can look at the Browse Anywhere output.[[assets\newTool\InitialMetaData.jpg|alt=Initial Browse Output]]
 
 
 > ### TL:DR; Engine Overrides
