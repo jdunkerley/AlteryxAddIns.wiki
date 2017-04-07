@@ -243,7 +243,7 @@ using OmniBus.Framework.Interfaces;
   ```
 
 - Rerun the debugger
-- Drag the new tool onto the workflow run it and then we can look at the Browse Anywhere output.[[assets\newTool\InitialMetaData.jpg|alt=Initial Browse Output]]
+- Drag the new tool onto the workflow run it and then we can look at the Browse Anywhere output.[[assets/newTool/InitialMetaData.jpg|alt=Initial Browse Output]]
 - Now lets give Alteryx some data, first lets add a line before the `this.Output.Init(` line which will print out debug messages of the record limit asked for:
 
 ``` csharp
@@ -276,7 +276,7 @@ using OmniBus.Framework.Interfaces;
 
 
 > ### TMD: Engine Overrides
-> - You can override various functions of the Engine [[assets\newTool\Overrides.jpg|alt=Available Overrides]]
+> - You can override various functions of the Engine [[assets/newTool/Overrides.jpg|alt=Available Overrides]]
 > - This permits you to get to the raw Alteryx SDK if you need
 > - `ShowDebugMessages` allows you turn on error trapping
 >   - Override with a lambda expression returning `true` and extra details will be shown in the the Designer
