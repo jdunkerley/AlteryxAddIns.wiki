@@ -4,7 +4,7 @@ It based on version 0.5.2 of the Omnibus.Framework Nuget packages.
 
 I have Xml documentation on the code samples but this is optional.
 
-The TL:DR; sections will contain a few extra details, but feel free to skip!
+The TMD: sections will contain a few extra details, but feel free to skip!
 
 ## Prerequisites
 
@@ -38,7 +38,7 @@ The process was developed on Windows 10 and has dependencies on PowerShell versi
 - After this your project should look like this:
   [[assets/newTool/Solution Explorer.jpg|alt=Project Layout]]
 
-> ### TL:DR; Package Actions
+> ### TMD: Package Actions
 >
 > - Installation of the Omnibus.Framework.Shared will do a couple of things to your project
 >   - It sets the target platform to be 64-bit
@@ -83,7 +83,7 @@ namespace OmniBus.XmlTools
 }
 ```
 
-> ### TL:DR; Configuration Class
+> ### TMD: Configuration Class
 >
 > This class will hold the configuration of the object. It is also responsible for creating the Default Annotation for the tool, using the ToString method of the class. To get started, we will just create an empty class returning an empty string:
 >
@@ -106,7 +106,7 @@ namespace OmniBus.XmlTools
 }
 ```
 
-> ### TL:DR; - Engine Class
+> ### TMD: - Engine Class
 >
 > The engine class is the guts of the tool. The ***Omnibus.Framework*** package has a *BaseEngine&lt;TConfig&gt;* which has the interface needed by Alteryx *INetPlugIn*.
 
@@ -129,7 +129,7 @@ namespace OmniBus.XmlTools
 }
 ```
 
-> ### TL:DR; Plug In Class
+> ### TMD: Plug In Class
 >
 > This class tells Alteryx Designer about the class. The ***Omnibus.Framework.GUI*** package has a *BaseTool&lt;TConfig,TEngine&gt;* which will provide all the bootstrapping needed for Alteryx. It also will provide a PropertyGrid as a property grid for Alteryx.
 >
@@ -146,7 +146,7 @@ namespace OmniBus.XmlTools
 - It is helpful to pin this ToolGroup so you can easily get to it
 - Exit Alteryx
 
-> ### TL:DR; Install.bat
+> ### TMD: Install.bat
 >
 > - This batch file uses PowerShell to Request UAC and then calls *Scripts/Installer.ps1*.
 > - The batch file specifies the name of the Ini file which will be written to Alteryx's *Settings\AdditionalPlugins\* folder (the 2nd parameter in the Argument list)
@@ -184,7 +184,7 @@ using OmniBus.Framework.Interfaces;
 - It should have an O output connection and the Configuration panel should show an empty Property grid. [[assets/newTool/InitialTool.jpg|alt=Tool and Designer]]
 - If run the workflow all should be happy but no data will be pushed to the output.
 
-> ### TL:DR; Connections In Omnibus Framework
+> ### TMD: Connections In Omnibus Framework
 >
 > - The framework looks for all *IOutputHelper* properties as output connections
 > - The `CharLabel` attribute is optional and adds a letter label if found
@@ -215,6 +215,8 @@ using OmniBus.Framework.Interfaces;
   - InnerText value
   - InnerXml value
 
+- The code below will `Init` the output connection with columns and then `Close` it to tell Alteryx it is complete.
+
   ``` csharp
         /// <summary>
         ///     The PI_PushAllRecords function pointed to by this property will be called by the Alteryx Engine when the plugin
@@ -235,15 +237,45 @@ using OmniBus.Framework.Interfaces;
                     new FieldDescription("InnerText", FieldType.E_FT_V_WString),
                     new FieldDescription("InnerXml", FieldType.E_FT_V_WString)));
 
+            this.Output.Close(true);
             return true;
         }
   ```
 
 - Rerun the debugger
 - Drag the new tool onto the workflow run it and then we can look at the Browse Anywhere output.[[assets\newTool\InitialMetaData.jpg|alt=Initial Browse Output]]
+- Now lets give Alteryx some data, first lets add a line before the `this.Output.Init(` line which will print out debug messages of the record limit asked for:
+
+``` csharp
+            this.DebugMessage($"{nameof(nRecordLimit)} Called with {nameof(nRecordLimit)} = {nRecordLimit}");
+```
+
+  - If Alteryx asks for `0` records then it is wanting the meta data only and we should handle that case
+  - IF a negative number is passed then all record should be sent
+  - Otherwise you should limit at that amount.
+
+- Rerunning the debugger we can see the new message in the Messages pane:
+[[assets\newTool\nRecordLimit.jpg|alt=Record Limit Messages]]
+
+- Lets add a function returning a set XmlNodes
+
+``` csharp
+
+        /// <summary>
+        /// Read All The Xml From A Document
+        /// </summary>
+        /// <returns>List of nodes</returns>
+        public IEnumerable<XmlNode> ReadNodes()
+        {
+            var document = new XmlDocument();
+            document.LoadXml("<Doc>SomeText</Doc>");
+            yield return document.DocumentElement;
+        }
+```
 
 
-> ### TL:DR; Engine Overrides
+
+> ### TMD: Engine Overrides
 > - You can override various functions of the Engine [[assets\newTool\Overrides.jpg|alt=Available Overrides]]
 > - This permits you to get to the raw Alteryx SDK if you need
 > - `ShowDebugMessages` allows you turn on error trapping
@@ -253,7 +285,7 @@ using OmniBus.Framework.Interfaces;
 >   - `OnInitCalled` allows you to do initialisation after the Framework has handled it.
 >   - `OnCloseCalled` will be added in a later version
 
-> ### TL:DR; Field Sizes
+> ### TMD: Field Sizes
 > - The Omnibus framework will set the size parameter itself for various types
 > - For variable length strings it default to 1,073,741,824 as a maximum length
 > - For fixed length string fields you must set a size
