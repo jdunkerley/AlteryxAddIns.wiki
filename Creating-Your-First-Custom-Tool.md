@@ -245,35 +245,54 @@ using OmniBus.Framework.Interfaces;
 - Rerun the debugger
 - Drag the new tool onto the workflow run it and then we can look at the Browse Anywhere output.[[assets/newTool/InitialMetaData.jpg|alt=Initial Browse Output]]
 - Now lets give Alteryx some data, first lets add a line before the `this.Output.Init(` line which will print out debug messages of the record limit asked for:
+  - If Alteryx asks for `0` records then it is wanting the meta data only and we should handle that case
+  - IF a negative number is passed then all record should be sent
+  - Otherwise you should limit at that amount.
 
 ``` csharp
             this.DebugMessage($"{nameof(nRecordLimit)} Called with {nameof(nRecordLimit)} = {nRecordLimit}");
 ```
 
-  - If Alteryx asks for `0` records then it is wanting the meta data only and we should handle that case
-  - IF a negative number is passed then all record should be sent
-  - Otherwise you should limit at that amount.
 
-- Rerunning the debugger we can see the new message in the Messages pane:
-[[assets/newTool/nRecordLimit.jpg|alt=Record Limit Messages]]
-
-- Lets add a function returning a set XmlNodes
+- Re-running the debugger, we can see the new message in the Messages pane: [[assets/newTool/nRecordLimit.jpg|alt=Record Limit Messages]]
+- Lets add a place holder function returning an initial value:
 
 ``` csharp
-
         /// <summary>
         /// Read All The Xml From A Document
         /// </summary>
         /// <returns>List of nodes</returns>
-        public IEnumerable<XmlNode> ReadNodes()
+        public IEnumerable<object[]> ReadNodes()
         {
-            var document = new XmlDocument();
-            document.LoadXml("<Doc>SomeText</Doc>");
-            yield return document.DocumentElement;
+            yield return new[] { "/doc", "Text & Help", "Test &amp; Help" };
         }
 ```
 
+- Now we need to handle this within `PI_PushAllRecords`. If we add the following just before the `this.Output.Close(true);` then it will iterate over all the results from `ReadNodes` and push them to Alteryx. In addition, it will also send out row count and data updates every 100 records (and at the end).
 
+``` csharp
+            if (nRecordLimit != 0)
+            {
+                long recordCount = 0;
+                foreach (var data in this.ReadNodes())
+                {
+                    this.Output.PushData(data);
+                    recordCount++;
+
+                    if (recordCount % 100 == 0)
+                    {
+                        this.Output.PushCountAndSize();
+                    }
+
+                    if (nRecordLimit == recordCount)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            this.Output.PushCountAndSize();
+```
 
 > ### TMD: Engine Overrides
 > - You can override various functions of the Engine [[assets/newTool/Overrides.jpg|alt=Available Overrides]]
@@ -290,3 +309,8 @@ using OmniBus.Framework.Interfaces;
 > - For variable length strings it default to 1,073,741,824 as a maximum length
 > - For fixed length string fields you must set a size
 > - You must set a size and scale for fixed decimals
+
+> ### TMD: Pushing Data and Progress Updates
+> - It is not a good idea to send row counts and size too often as this has a detrimental effect on performance. Once every 100 (or even more) rows is sufficient.
+> - As working with an IEnumerable, there is not a row count. If you have a known size then you can use `this.Output.UpdateProgress(percent)` method to update progress
+> - The `PushData` function is easy for programming against but you may want to use the `Push` function working with the `Record` object for higher performance (I haven't benchmarked the effect of the helper)
