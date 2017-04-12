@@ -87,7 +87,7 @@ namespace OmniBus.XmlTools
 >
 > This class will hold the configuration of the object. It is also responsible for creating the Default Annotation for the tool, using the ToString method of the class. To get started, we will just create an empty class returning an empty string:
 >
-> **Note:** The serialiser in the framework is pretty basic at the moment and can't cope with complex objects or properties. Currently just numeric types, strings and dates. This will be improved in the next version of the framework.
+> **Note:** The default serialiser in the framework is based off the XmlSerilaiser in .Net. There is also a pretty basic prototype of one which matches Alteryx formats. At the moment it can't cope with very complex objects. Currently just numeric types, strings and dates. This will be improved in the next versions of the framework.
 
 ### Create the Engine Class
 
@@ -264,7 +264,7 @@ using OmniBus.Framework.Interfaces;
         /// <returns>List of nodes</returns>
         public IEnumerable<object[]> ReadNodes()
         {
-            yield return new[] { "/doc", "Text & Help", "Test &amp; Help" };
+            yield return new object[] { "/doc", "Text & Help", "Test &amp; Help" };
         }
 ```
 
@@ -273,8 +273,14 @@ using OmniBus.Framework.Interfaces;
 ``` csharp
             if (nRecordLimit != 0)
             {
+                var nodes = this.ReadNodes();
+                if (nodes == null)
+                {
+                    return false;
+                }
+
                 long recordCount = 0;
-                foreach (var data in this.ReadNodes())
+                foreach (var data in nodes)
                 {
                     this.Output.PushData(data);
                     recordCount++;
@@ -293,6 +299,8 @@ using OmniBus.Framework.Interfaces;
 
             this.Output.PushCountAndSize();
 ```
+
+- At this point, we have a functional if slightly useless tool. Rerunning the debugger and running the tool in a workflow yields the following: [[assets/newTool/initialOutput.jpg|alt=Initial Output]]
 
 > ### TMD: Engine Overrides
 > - You can override various functions of the Engine [[assets/newTool/Overrides.jpg|alt=Available Overrides]]
@@ -314,3 +322,155 @@ using OmniBus.Framework.Interfaces;
 > - It is not a good idea to send row counts and size too often as this has a detrimental effect on performance. Once every 100 (or even more) rows is sufficient.
 > - As working with an IEnumerable, there is not a row count. If you have a known size then you can use `this.Output.UpdateProgress(percent)` method to update progress
 > - The `PushData` function is easy for programming against but you may want to use the `Push` function working with the `Record` object for higher performance (I haven't benchmarked the effect of the helper)
+
+## Add an Icon
+
+- Alteryx expects a 171 x 171 pixel png image
+- The Omnibus.Framework will search for an embedded image in the dll(s) containing the engine or the plugin
+- It must be named the same as the PlugIn
+- Create your tool's logo, add to the project, then set build action to be embedded resource [[assets/newTool/embeddedImage.jpg|alt=Embedded Resource]]
+- Rerun the debugger and your tool should have it's logo
+
+## Adding Configuration Properties
+
+- We need to dd the ability to specify the filename of the Xml
+- Add a string property to the config class called FileName
+  - The description attribute gives some text displayed to the user in the PropertyGrid
+
+```csharp
+
+        /// <summary>
+        /// Gets or sets the file name containing the Xml
+        /// </summary>
+        [Description("Specify the filename of the XML file")]
+        public string FileName { get; set; }
+```
+
+- The UI is based on top of the `System.Windows.Forms.PropertyGrid`
+- To add an `OpenFileDialog` we need to do the following:
+  - Add a reference to `System.Design`
+  - Add the following attribute to the property:
+
+``` csharp
+        [Editor(typeof(System.Windows.Forms.Design.FileNameEditor), typeof(System.Drawing.Design.UITypeEditor))]
+```
+
+*It is beyond the scope of this tutorial to show you how customise the OpenFileDialog. This is something I am thinking of for later versions of the framework*
+
+- We also want the configuration object to produce the default annotation. Following Alteryx's Input tool style, this should be the filename.
+- Change the ToString method to the following:
+
+``` csharp
+        /// <summary>Returns a string that represents the current object.</summary>
+        /// <returns>A string that represents the current object, used as the Default Annotation for Alteryx.</returns>
+        public override string ToString()
+
+        {
+            try
+            {
+                return string.IsNullOrWhiteSpace(this.FileName) ? string.Empty : System.IO.Path.GetFileName(this.FileName);
+            }
+            catch
+            {
+                return String.Empty;
+            }
+        }
+```
+
+- Rerun Alteryx and now when you access the tool you will have the option to select a filename which will then be displayed as a default annotation: [[assets/newTool/withFIleNameConfig.jpg|alt=Filename configuration]]
+
+> ### TMD: Property Grid
+> - The Omnibus framework has a few extra attributes for setting up the property grid
+> - `FieldListAttribute` specifies a set of valid values (useful for fixed list of types)
+> - `InputPropertyAttribute` specifies an input property (useful for picking a specific incoming field)
+
+## Reading Real Files
+
+- The cofiguration will be automatically deserialised into a `ConfigObject` property of the engine.
+
+- Now we want to adjust the existing `ReadNodes` function to read the configuration
+  - If the filename is set and the file exists then it should try and load it
+  - If the filename doesn't exist then a nice error message should be sent
+  - If the Xml fails to parse then a nice error message should be sent
+- Replace the exisitng `ReadNodes` function with:
+
+``` csharp
+        /// <summary>
+        /// Read All The Xml Nodes From A Document
+        /// </summary>
+        /// <returns>List of nodes</returns>
+        public IEnumerable<object[]> ReadNodes()
+        {
+            if (string.IsNullOrWhiteSpace(this.ConfigObject.FileName))
+            {
+                this.Message("You need to specify a filename.", MessageStatus.STATUS_Error);
+                return null;
+            }
+
+            if (!System.IO.File.Exists(this.ConfigObject.FileName))
+            {
+                this.Message($"File {this.ConfigObject.FileName} could not be read.", MessageStatus.STATUS_Error););
+                return null;
+            }
+
+            var document = new XmlDocument();
+
+            try
+            {
+                document.Load(this.ConfigObject.FileName);
+            }
+            catch (XmlException ex)
+            {
+                this.Message($"Error reading XML: {ex.Message}");
+                return null;
+            }
+
+            return this.ReadNodes(document.DocumentElement);
+        }
+```
+
+- Next, add the method below to recursively scan an XmlNode's child nodes and produce a `Enumerable` set of results (the detail of this is beyond scope of this tutorial):
+
+``` csharp
+        /// <summary>
+        /// Read All The Xml Nodes From A Node
+        /// Recursive scan from input node
+        /// </summary>
+        /// <returns>List of nodes</returns>
+        public IEnumerable<object[]> ReadNodes(XmlNode node, string path = "")
+        {
+            if (node == null)
+            {
+                return Enumerable.Empty<object[]>();
+            }
+
+            path = path + "/" + (node is XmlAttribute ? "@" : "") + node.Name;
+
+            var nodes = node.ChildNodes.Cast<XmlNode>();
+            var txtNodes = nodes.Where(x => x.Name == "#text").ToArray();
+
+            var txt = txtNodes.Length == 0 ? node.InnerText : null;
+            if (txtNodes.Length == 1)
+            {
+                txt = txtNodes[0].InnerText;
+                nodes = nodes.Where(n => n.Name != "#text");
+            }
+
+            IEnumerable<object[]> result = new[] { new object[] { path, txt, node.InnerXml } };
+
+            if (node.Attributes != null)
+            {
+                result = result.Concat(node.Attributes.Cast<XmlNode>().SelectMany(n => this.ReadNodes(n, path)));
+            }
+
+            return result.Concat(nodes.SelectMany(n => this.ReadNodes(n, path)));
+        }
+```
+
+## Additional Next Steps
+
+*These are not included in this tutorial but will eventually be part of the XML Input tool within the OmniBus add ins*
+
+- Allow for wildcards in the filename and searching subfolders (much like Alteryx's Input tool)
+- Allow user to decide to include the filename in output
+- Allow user to include/exclude the InnerXml
