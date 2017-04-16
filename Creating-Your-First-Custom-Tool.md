@@ -36,7 +36,7 @@ The process was developed on Windows 10 and has dependencies on PowerShell versi
   [[assets/newTool/NugetOmnibus.jpg|alt=Nuget Omnibus Packages]]
 
 - After this your project should look like this:
-  [[assets/newTool/Solution Explorer.jpg|alt=Project Layout]]
+  [[assets/newTool/SolutionExplorer.jpg|alt=Project Layout]]
 
 > ### TMD: Package Actions
 >
@@ -409,7 +409,7 @@ using OmniBus.Framework.Interfaces;
 
             if (!System.IO.File.Exists(this.ConfigObject.FileName))
             {
-                this.Message($"File {this.ConfigObject.FileName} could not be read.", MessageStatus.STATUS_Error););
+                this.Message($"File {this.ConfigObject.FileName} could not be read.", MessageStatus.STATUS_Error);
                 return null;
             }
 
