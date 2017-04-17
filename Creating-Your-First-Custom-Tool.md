@@ -36,7 +36,8 @@ The process was developed on Windows 10 and has dependencies on PowerShell versi
   [[assets/newTool/NugetOmnibus.jpg|alt=Nuget Omnibus Packages]]
 
 - After this your project should look like this:
-  [[assets/newTool/SolutionExplorer.jpg|alt=Project Layout]]
+
+[[assets/newTool/SolutionExplorer.jpg|alt=Project Layout]]
 
 > ### TMD: Package Actions
 >

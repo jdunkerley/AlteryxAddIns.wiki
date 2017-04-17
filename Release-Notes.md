@@ -1,4 +1,26 @@
+## 0.5.2
+
+## 0.5.1
+
+## 0.5
+
+## 0.4
+
+## 0.3 (23-Mar-2016): HexBins, Test Workflow, .Net 4.5 and Install Fix
+
+- Fixed file blocking issue in Install.bat using PowerShell command
+- Tools now report the progress to the engine (the % complete now appears)
+- Tools now report to the engine on completion (Green box now appears)
+- Move to .Net 4.5, same version as used by Alteryx
+- Remove some unused references from the project
+- New Unit Tests work flows and runner
+- New Tool: HexBin
+  - Recreate Tableau HexBin functions
+  - Based off algorithm inside d3 HexBins
+- 
+
 ## v0.2 (7-Mar-2016): Cultures, Icons, and Random Numbers
+
 - Update to Icons to be more in keeping with Alteryx built in tools
 - Rename and restructure of tools and library
 - PropertyGrid now has descriptions of configuration options
@@ -15,15 +37,17 @@
   - Support for different distributions (Uniform, Triangular, Normal and LogNormal) (based off Math.Net Numerics)
 
 ## v0.1.2 (1-Mar-2016): Changed registry key
+
 - Following Adam Riley advice, use a different key to find Alteryx
 
 ## v0.1.1 (1-Mar-2016): Improved Install Script
+
 - Added Uninstall.bat
 - Enhanced Install.bat
-  - Handles unblocking files which was causing issues
 - DateTimeParser gains an icon
 
 ## v0.1 (29-Feb-2016): Initial Release Version
+
 - Simple Install Script
 - Integrated Property Grid UI for GUIs
   - Support for Input stream field names
