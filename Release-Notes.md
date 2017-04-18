@@ -1,10 +1,42 @@
-## 0.5.2
+## 0.5.2 (18-Apr-2017): NuGet pakages, New installer, XML Input
 
-## 0.5.1
+- First release of both OmniBusRegex and the OmniBus tools in a single release
+- New Tool: XML Input
+  - Read an XML file into path and value
+  - Walkthrough of how to put together
+- Restured the code base to be NuGet based
+  - *OmniBus.Framework.Shared*: common interfaces and tool
+  - *OmniBus.Framework*: BaseEngine and associated pieces
+  - *OmniBus.Framework.GUI*: BasePlugin and new installer system
+  - Designed to be moved to HTML UI in future versions
+- New PowerShell Installer
+  - Development and release install scripts
+- Complete move away from JDTools name
+- Improved UnitTest script (taken from the AlteryxFormulaAddIns project)
+  - Relative paths for all resources
+  - Tested on both 10.6 and 11 now
+- New Release script to simplify creating a release
+- Add MIT license and add libraries used to README.md
 
-## 0.5
+## 0.5.1 (14-Mar-2017): Bug fixes to the Regex tool
 
-## 0.4
+- Minor bug fixes to the Regex tool
+- **Does NOT contain rest of the OmniBus tools**
+
+## 0.5 (11-Mar-2017): HTML Regex Tool
+
+- Initial experimental release of a Regex UI
+- **Does NOT contain rest of the OmniBus tools**
+- Create an HTML UI based on the Formula tool for the Regex tool
+
+## 0.4 (6-Oct-2016): Roslyn
+
+- Restructure of internal code
+- New name: **OmniBus**
+- First proof of concept of a Roslyn tool.
+  - Roslyn Input tool
+  - Given a Lambda expression returning an individual value or an enumberable
+  - Converts object into table columns
 
 ## 0.3 (23-Mar-2016): HexBins, Test Workflow, .Net 4.5 and Install Fix
 
@@ -17,7 +49,7 @@
 - New Tool: HexBin
   - Recreate Tableau HexBin functions
   - Based off algorithm inside d3 HexBins
-- 
+- Bug fix for random number generator so it can use a shared random number generator
 
 ## v0.2 (7-Mar-2016): Cultures, Icons, and Random Numbers
 
