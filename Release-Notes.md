@@ -4,7 +4,7 @@
 - New Tool: XML Input
   - Read an XML file into path and value
   - Walkthrough of how to put together
-- Restured the code base to be NuGet based
+- Restructured the code base to be NuGet based
   - *OmniBus.Framework.Shared*: common interfaces and tool
   - *OmniBus.Framework*: BaseEngine and associated pieces
   - *OmniBus.Framework.GUI*: BasePlugin and new installer system
