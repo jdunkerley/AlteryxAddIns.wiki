@@ -1,6 +1,14 @@
 ## Installation
 
-There is an `Install.bat` script included within the addins release zip which will set up the configuration Alteryx needs. It does this by asking for UAC permission to run `Scripts\Install.ps1` which will install all the individual components of the OmniBus. This should work whether you have an Admin or User install of Alteryx. If you only have a User install and cannot run under UAC then you can just run the `Install.ps1` script directly. This should install with UAC permission to the User install. For uninstalling, there is an equivalent `Uninstall.bat` which calls `Scripts\Uninstall.ps1` to do the uninstall. Again the batch file will ask for UAC permission and then run the `Uninstall.ps1`.
+There is an `Install.bat` script included within the zip which will set up the configuration Alteryx needs. It does this by asking for UAC permission to run `Scripts\Install.ps1` which will install all the individual components of the OmniBus. This should work whether you have an Admin or User install of Alteryx. If you only have a User install and cannot run under UAC, then you can just run the `Install.ps1` within the Scripts folder directly. This should install without needing UAC permission to the User install location. You may also need to approve the script within Window Defender Smart Screen.
+
+For uninstalling, there is an equivalent `Uninstall.bat` which calls `Scripts\Uninstall.ps1` to do the uninstall. Again the batch file will ask for UAC permission and then run the `Uninstall.ps1` script.
+
+After install you can verify the install by checking for Omnibus tool group (**in versions 10.5 and 10.6 the tools will appear in Laboratory**) within the toolbar and the Omnibus Regex tool within the Parse group (**this tool will not work in versions prior to 11.0**).
+
+In addition, if you download the unit tests associated with the release (or the whole source tree) you can use these to check the add-ins. If you have the [CReW macros](https://community.alteryx.com/t5/Engine-Works-Blog/Crew-Macro-Pack-2016-Q2-Release/ba-p/26482) installed then you can use the RunUnitTest.yxmd file to run them all:
+
+[[assets/installation/unittests.png|alt=Unit Tests Results]]
 
 When developing these functions, there will be an `Install.bat` and `Uninstall.bat` copied into the output folder of the builds automatically. These do the same as the ones for the relase but configure Alteryx to use the output of the build process. If you use the `Omnibus.Framework.GUI` nuget package then these scripts will automatically be added into your project.
 
