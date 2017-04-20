@@ -2,21 +2,23 @@ This is a walkthrough of creating a custom tool for Alteryx using the Omnibus fr
 
 It based on version 0.5.2 of the Omnibus.Framework Nuget packages.
 
-I have Xml documentation on the code samples but this is optional.
+I generallly have XML documentation comments on the code samples but this is optional, and in no way used by Alteryx.
 
-The TMD: sections will contain a few extra details, but feel free to skip!
+> ### TMD: sections
+>
+> - These: sections will contain a few extra details, but feel free to skip!
 
 ## Prerequisites
 
-You will need to have a version of Visual Studio installed. [Visual Studio Community](https://www.visualstudio.com/vs/community/) edition should be perfectly fine, but screenshots in this post are from Visual Studio 2017 Professional.
+You will need to have a version of Visual Studio installed. [Visual Studio Community](https://www.visualstudio.com/vs/community/) edition should be perfectly fine, but screenshots in this post are from Visual Studio 2017 Professional. I have only tested with 2017, but I think it should work with 2015 as well.
 
-You need to have Alteryx Designer installed on the same machine. The framework needs access to this to get the required DLLs. It will work with either an Admin or User install but will choose the Admin version if found over the User version.
+You need to have Alteryx Designer installed on the same machine. The framework needs access to this to get the required DLLs. It will work with either an Admin or User install but will choose the Admin version over the User version if both are present. I do not believe you need to have a license installed for developing and building the tool in this tutorial but you won't be able to debug it.
 
-The OmniBus Framework is built on top of .Net 4.5. As I believe this is a requirement for Alteryx (the GUI is a .Net application) if you have Alteryx installed it should be present.
+The OmniBus Framework is built on top of .Net 4.5. As I believe this is a requirement for Alteryx (the GUI is a .Net application), if you have Alteryx installed it should be present.
 
-The process was developed on Windows 10 and has dependencies on PowerShell version 3.0 or above. This was installed inside Windows 8 and can be downloaded for Windows 7 if needed.
+The process was developed on Windows 10 and has dependencies on PowerShell version 3.0 or above. This was installed inside Windows 8 and can be downloaded for Windows 7 if needed. Again, I have done only very limited testing outside of Windows 10.
 
-***As the Omnibus also use this library, you need to ensure you either remove them or are running the same version of them as the packages. If not then you may find some issues with compatibility.***
+***As the Omnibus AddIns also use this library, you need to ensure you either remove them or are running the same version of them as the Nuget packages. If not then you may find some issues with compatibility.***
 
 ## Getting Set Up
 
@@ -42,29 +44,28 @@ The process was developed on Windows 10 and has dependencies on PowerShell versi
 > ### TMD: Package Actions
 >
 > - Installation of the Omnibus.Framework.Shared will do a couple of things to your project
->   - It sets the target platform to be 64-bit
+>   - It sets the target platform to be 64-bit (x64)
 >   - It will locate the Alteryx install directory and add a reference to AlteryxRecordInfo.dll
->   - It also sets Copy local for this dll to be false
-> 
+>   - It also sets Copy Local for this dll to be false (Alteryx fails to load the tools if the DLL is copied into the output folder)
 > - Installation of the Omnibus.Framework.GUI will do the following
->   - It will set the debug action to start Alteryx within *Debug* mode
+>   - It will set the debug action to start Alteryx Designer within *Debug* mode
 >   - It will add *System.Drawing* and *System.Windows.Forms*
 >   - It will locate the Alteryx install directory and add a reference to AlteryxRecordInfo.dll
->   - It also sets Copy local for this dll to be false
->   - Finally it will set up and configure Install.bat and Uninstall.bat scripts
+>   - It also sets Copy Local for this dll to be false
+>   - Finally, it will set up and configure Install.bat and Uninstall.bat scripts
 >     - These will create a tool group with the project name
 >     - They are set to copy to the output directory on a build
->     - *I still have to see what happens when I upgrade the packages expect there will be a warning message*
+>     - ***When you upgrade or ueinstall the packages, there will be a warning message that the scripts have been modified or already exist. Unless you have modified them, then it is fine to overwrite.***
 
 ## Creating The Required Classes
 
-A custom tool consists of three parts:
+A custom tool within OmniBus consists of three parts:
 
 - Configuration object
 - Engine
-- Plug In (The name of this class will be used by Alteryx in the tool bar)
+- Plug In (The name of this class will be used by Alteryx in the tool bar) *with an associated image (optional)*
 
-I like calling the engine class *&lt;PlugIn&gt;Engine* and the configuration class *&lt;PlugIn&gt;Config.*
+As a convention, I like calling the engine class *&lt;PlugIn&gt;Engine* and the configuration class *&lt;PlugIn&gt;Config*.
 
 ### Create the Configuration Class
 
@@ -86,14 +87,15 @@ namespace OmniBus.XmlTools
 
 > ### TMD: Configuration Class
 >
-> This class will hold the configuration of the object. It is also responsible for creating the Default Annotation for the tool, using the ToString method of the class. To get started, we will just create an empty class returning an empty string:
+> This class will hold the configuration of the object. It is also responsible for creating the Default Annotation for the tool, using the ToString method of the class. To get started, we will just create a simple class returning an empty string:
 >
-> **Note:** The default serialiser in the framework is based off the XmlSerilaiser in .Net. There is also a pretty basic prototype of one which matches Alteryx formats. At the moment it can't cope with very complex objects. Currently just numeric types, strings and dates. This will be improved in the next versions of the framework.
+> **Note:** The default serialiser in the framework is based off the XmlSerilaiser in .Net. There is also a pretty basic prototype of one which more completely matches Alteryx formats. This will be improved in future versions of the framework, with the intention of making it easier to create HTML UI for custom tools.
 
 ### Create the Engine Class
 
-- Add another new class for the engine
-- This needs to be derived from BaseEngine with a type argument of the Config type you created before.
+- Add another new class for the engine (the computation part)
+- This needs to be derived from `BaseEngine` with a type argument of the Config type you created before.
+- The interface Alteryx needs to use this class is on the base class.
 
 ``` csharp
 using OmniBus.Framework;
@@ -109,12 +111,13 @@ namespace OmniBus.XmlTools
 
 > ### TMD: - Engine Class
 >
-> The engine class is the guts of the tool. The ***Omnibus.Framework*** package has a *BaseEngine&lt;TConfig&gt;* which has the interface needed by Alteryx *INetPlugIn*.
+> The engine class is the guts of the tool. The ***Omnibus.Framework*** package has a `BaseEngine&lt;TConfig&gt;` which has a basic implementation of the interface needed by Alteryx `AlteryxRecordInfo.Net.INetPlugIn`.
 
 ### Create the Plug In Class
 
-- Add another class for the engine
-- This needs to be derived from the BasePlugIn with type arguments of the Engine class and Config class you created.
+- Add another class for the designer part of the tool
+- This needs to be derived from `BasePlugIn` with type arguments of the Engine class and Config class you created.
+- It must also implement the `AlteryxGuiToolkit.Plugins.IPlugin` interface (Alteryx does not read this from parent classes).
 
 ``` csharp
 using AlteryxGuiToolkit.Plugins;
@@ -132,27 +135,27 @@ namespace OmniBus.XmlTools
 
 > ### TMD: Plug In Class
 >
-> This class tells Alteryx Designer about the class. The ***Omnibus.Framework.GUI*** package has a *BaseTool&lt;TConfig,TEngine&gt;* which will provide all the bootstrapping needed for Alteryx. It also will provide a PropertyGrid as a property grid for Alteryx.
+> This class tells Alteryx Designer about the tool. The ***Omnibus.Framework.GUI*** package has a `BaseTool&lt;TConfig,TEngine&gt;` which will provide all the bootstrapping needed for Alteryx. It also will provide a `PropertyGrid` as a configuration panel for Alteryx to use to set up this tool.
 >
-> If you move to an HTML designer then this class isn't needed. However, for getting started and debugging this place holder class and GUI is an easy way forward.
+> If you move to an HTML GUI then this class isn't needed. However, for getting started and debugging this class and it's built in GUI is an easy way forward. You can also provide your own `Windows.Forms` based UI if you prefer.
 
 ## Install Into Alteryx And Check All Is Working
 
 - Build In Debug Mode
 - Go to the bin/Debug folder [[assets/newTool/BinDebug.jpg|alt=Debug Output]]
-- Run Install.bat
-- Accept In UAC
+- Run `Install.bat`
+- Allow the script to make changes within User Account Control
 - Start Debugging within Visual Studio
-- Alteryx Should Start and a new entry in the ribbon should be there [[assets/newTool/NewToolGroup.jpg|alt=new Tool Group]]
-- It is helpful to pin this ToolGroup so you can easily get to it
+- Alteryx Designer should start and a new entry in the ribbon should be there [[assets/newTool/NewToolGroup.jpg|alt=new Tool Group]]
+- I find it helpful to pin this ToolGroup so you can easily get to it
 - Exit Alteryx
 
 > ### TMD: Install.bat
 >
-> - This batch file uses PowerShell to Request UAC and then calls *Scripts/Installer.ps1*.
-> - The batch file specifies the name of the Ini file which will be written to Alteryx's *Settings\AdditionalPlugins\* folder (the 2nd parameter in the Argument list)
-> - It also specifies the ToolGroup (the 3rd parameter) for Alteryx to add the tool.
-> - The Ini file will tell Alteryx where to load the DLL from and where to place it in the ribbon:
+> - This batch file uses PowerShell to Request UAC permission and then calls `Scripts/Installer.ps1`.
+> - The batch file specifies the name of the Ini file which will be written to Alteryx's `Settings\AdditionalPlugins\` folder (the 2nd parameter in the Argument list)
+> - **It also specifies the ToolGroup (the 3rd parameter) for Alteryx to add the tool**.
+> - The ini file will tell Alteryx where to load the DLL from and where to place it in the ribbon:
 >
 > ``` batch
 > [Settings]
@@ -171,8 +174,8 @@ using OmniBus.Framework.Attributes;
 using OmniBus.Framework.Interfaces;
 ```
 
-- Add a new Property of type *IOutputHelper* with a *get* and *set* called Output
-- Add a CharLabel attribute with 'O' as a parameter to the class. It should look like:
+- Add a new property of type `IOutputHelper` with *get* and *set* methods called Output
+- Add a `CharLabel` attribute with 'O' as a parameter to the class. It should look like:
 
 ```csharp
         /// <summary>Gets or sets the output stream.</summary>
@@ -187,16 +190,16 @@ using OmniBus.Framework.Interfaces;
 
 > ### TMD: Connections In Omnibus Framework
 >
-> - The framework looks for all *IOutputHelper* properties as output connections
+> - The framework looks for all `IOutputHelper` properties as output connections
 > - The `CharLabel` attribute is optional and adds a letter label if found
-> - If you have more than one then ordering is by default by Property name
+> - If you have more than one, then they are sorted by default by Property name
 > - You can use an `Ordering` attribute to override the name ordering
 > - While this walkthrough is not going to deal with Input connections, they work in a similar way
 >   - The framework searches for `IInputProperty`
 >   - They should be `readonly` auto properties (i.e. no `set` needed)
 >   - The base constructor will set them up with instance classes
 >   - There are events allowing you to hook into the life cycle from Alteryx
->   - *This will be covered in the next walkthrough*
+>   - *This will be covered in another walkthrough*
 
 ## Return Metadata and a Mock row to Alteryx
 
@@ -211,7 +214,7 @@ using OmniBus.Framework.Interfaces;
 ```
 
 - As we have no Input connections we need to override `PI_PushAllRecords` in the Engine class
-- Our first task is to define the meta data. This tool wil output 2 columns in its first version:
+- Our first task is to define the metadata. This tool wil output 3 columns in its first version:
   - XPath
   - InnerText value
   - InnerXml value
@@ -244,10 +247,10 @@ using OmniBus.Framework.Interfaces;
   ```
 
 - Rerun the debugger
-- Drag the new tool onto the workflow run it and then we can look at the Browse Anywhere output.[[assets/newTool/InitialMetaData.jpg|alt=Initial Browse Output]]
+- Drag the new tool onto the workflow, run it and then we can look at the Browse Anywhere output. [[assets/newTool/InitialMetaData.jpg|alt=Initial Browse Output]]
 - Now lets give Alteryx some data, first lets add a line before the `this.Output.Init(` line which will print out debug messages of the record limit asked for:
   - If Alteryx asks for `0` records then it is wanting the meta data only and we should handle that case
-  - IF a negative number is passed then all record should be sent
+  - If a negative number is passed then all record should be sent
   - Otherwise you should limit at that amount.
 
 ``` csharp
@@ -304,6 +307,7 @@ using OmniBus.Framework.Interfaces;
 - At this point, we have a functional if slightly useless tool. Rerunning the debugger and running the tool in a workflow yields the following: [[assets/newTool/initialOutput.jpg|alt=Initial Output]]
 
 > ### TMD: Engine Overrides
+>
 > - You can override various functions of the Engine [[assets/newTool/Overrides.jpg|alt=Available Overrides]]
 > - This permits you to get to the raw Alteryx SDK if you need
 > - `ShowDebugMessages` allows you turn on error trapping
@@ -314,19 +318,21 @@ using OmniBus.Framework.Interfaces;
 >   - `OnCloseCalled` will be added in a later version
 
 > ### TMD: Field Sizes
+>
 > - The Omnibus framework will set the size parameter itself for various types
-> - For variable length strings it default to 1,073,741,824 as a maximum length
+> - For variable length strings it default to 1,073,741,824 as a maximum length (taken from Alteryx's formula tool default)
 > - For fixed length string fields you must set a size
-> - You must set a size and scale for fixed decimals
+> - You must set both a size and scale for fixed decimals
 
 > ### TMD: Pushing Data and Progress Updates
+>
 > - It is not a good idea to send row counts and size too often as this has a detrimental effect on performance. Once every 100 (or even more) rows is sufficient.
-> - As working with an IEnumerable, there is not a row count. If you have a known size then you can use `this.Output.UpdateProgress(percent)` method to update progress
-> - The `PushData` function is easy for programming against but you may want to use the `Push` function working with the `Record` object for higher performance (I haven't benchmarked the effect of the helper)
+> - As working with an `IEnumerable`, there is not a computed count. If you have a known size then you can use `this.Output.UpdateProgress(percent)` method to update progress as you read through.
+> - The `PushData` function is easy for programming against but you may want to use the `Push` function working with the `Record` object for higher performance (I haven't benchmarked the effect of the helper).
 
 ## Add an Icon
 
-- Alteryx expects a 171 x 171 pixel png image
+- Alteryx expects a 171 x 171 pixel image
 - The Omnibus.Framework will search for an embedded image in the dll(s) containing the engine or the plugin
 - It must be named the same as the PlugIn
 - Create your tool's logo, add to the project, then set build action to be embedded resource [[assets/newTool/embeddedImage.jpg|alt=Embedded Resource]]
@@ -334,12 +340,13 @@ using OmniBus.Framework.Interfaces;
 
 ## Adding Configuration Properties
 
-- We need to dd the ability to specify the filename of the Xml
-- Add a string property to the config class called FileName
-  - The description attribute gives some text displayed to the user in the PropertyGrid
+- We need to add the ability to specify the filename of the XML
+- Add a `string` property to the config class called FileName
+
+- The UI is based on top of the `System.Windows.Forms.PropertyGrid`
+- The `System.ComponentModel.Description` attribute gives some text displayed to the user at the bottom of the PropertyGrid
 
 ```csharp
-
         /// <summary>
         /// Gets or sets the file name containing the Xml
         /// </summary>
@@ -347,7 +354,6 @@ using OmniBus.Framework.Interfaces;
         public string FileName { get; set; }
 ```
 
-- The UI is based on top of the `System.Windows.Forms.PropertyGrid`
 - To add an `OpenFileDialog` we need to do the following:
   - Add a reference to `System.Design`
   - Add the following attribute to the property:
@@ -359,7 +365,7 @@ using OmniBus.Framework.Interfaces;
 *It is beyond the scope of this tutorial to show you how customise the OpenFileDialog. This is something I am thinking of for later versions of the framework*
 
 - We also want the configuration object to produce the default annotation. Following Alteryx's Input tool style, this should be the filename.
-- Change the ToString method to the following:
+- Change the `ToString` method to the following:
 
 ``` csharp
         /// <summary>Returns a string that represents the current object.</summary>
@@ -381,18 +387,20 @@ using OmniBus.Framework.Interfaces;
 - Rerun Alteryx and now when you access the tool you will have the option to select a filename which will then be displayed as a default annotation: [[assets/newTool/withFIleNameConfig.jpg|alt=Filename configuration]]
 
 > ### TMD: Property Grid
+>
 > - The Omnibus framework has a few extra attributes for setting up the property grid
 > - `FieldListAttribute` specifies a set of valid values (useful for fixed list of types)
 > - `InputPropertyAttribute` specifies an input property (useful for picking a specific incoming field)
+> - In additional there are some `TypeConverter` classes for dealing with field types.
+> - As the framework matures and development on the HTML side progresses, these attributes will increase and add more functionality.
 
 ## Reading Real Files
 
 - The cofiguration will be automatically deserialised into a `ConfigObject` property of the engine.
-
 - Now we want to adjust the existing `ReadNodes` function to read the configuration
   - If the filename is set and the file exists then it should try and load it
   - If the filename doesn't exist then a nice error message should be sent
-  - If the Xml fails to parse then a nice error message should be sent
+  - If the XML fails to parse then a nice error message should be sent
 - Replace the exisitng `ReadNodes` function with:
 
 ``` csharp
@@ -470,8 +478,9 @@ using OmniBus.Framework.Interfaces;
 
 ## Additional Next Steps
 
-*These are not included in this tutorial but will eventually be part of the XML Input tool within the OmniBus add ins*
+*These are not included in this tutorial but will eventually be part of the XML Input tool now within the OmniBus add ins*
 
 - Allow for wildcards in the filename and searching subfolders (much like Alteryx's Input tool)
 - Allow user to decide to include the filename in output
-- Allow user to include/exclude the InnerXml
+- Allow user to include/exclude the `InnerXml`
+- Move to an `XmlReader` to avoid loading entire class into memory
