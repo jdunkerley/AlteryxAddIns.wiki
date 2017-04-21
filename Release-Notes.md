@@ -1,3 +1,9 @@
+## 0.5.3 (21-Apr-2017) Bug fix for XML Input Tool
+
+- Bug fix: XmlSerialiser could not deserialise
+- Added unit test for Xml Input Tool
+- Bug fix: Unit Test compare macro had bug with NULL values.
+
 ## 0.5.2 (18-Apr-2017): NuGet pakages, New installer, XML Input
 
 - First release of both OmniBusRegex and the OmniBus tools in a single release

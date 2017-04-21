@@ -1,6 +1,6 @@
 This is a walkthrough of creating a custom tool for Alteryx using the Omnibus framework. The tool we are going to create is an XML Input tool along the lines of the JSON Input tool.
 
-It based on version 0.5.2 of the Omnibus.Framework Nuget packages.
+It based on version 0.5.3 of the Omnibus.Framework Nuget packages.
 
 I generallly have XML documentation comments on the code samples but this is optional, and in no way used by Alteryx.
 
@@ -430,7 +430,7 @@ using OmniBus.Framework.Interfaces;
             }
             catch (XmlException ex)
             {
-                this.Message($"Error reading XML: {ex.Message}");
+                this.Message($"Error reading XML: {ex.Message}", MessageStatus.STATUS_Error);
                 return null;
             }
 
@@ -475,6 +475,15 @@ using OmniBus.Framework.Interfaces;
             return result.Concat(nodes.SelectMany(n => this.ReadNodes(n, path)));
         }
 ```
+
+- Rerun the debugger, Drag the tool, pick an XML file (or an Alteryx Workflow), run the flow, and **congratulations you have a working Custom Tool!** [[]]
+
+- If you want to install it on another machine, all you need to do is copy the `bin/Debug` or `bin/Release` folder and then run `Install.bat`.
+
+## Complete Example
+
+- This tool, based on the code above, has been included in the 0.5.2 version of OmniBus tools.
+- The complete source code is available [here](https://github.com/jdunkerley/AlteryxAddIns/tree/c8ec96c26008935c85b0427e8abe5785032ffe5c/OmniBus.XmlTools). 
 
 ## Additional Next Steps
 
