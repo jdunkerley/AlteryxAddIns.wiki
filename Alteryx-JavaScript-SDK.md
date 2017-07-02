@@ -393,3 +393,7 @@ The easiest way to package and install
 ### YXI Files
 
 ## What's Next
+
+In the next post, I will take a look at how to use the JsEvent function and callbacks to create value previews. This will cover a rough overview of how the v11 Formula tool works and I will also cover how the Omnibus Regex tool works as well.
+
+Following that I plan to move on to look at the Engine side of the SDK and cover how it works within JavaScript.
