@@ -2,43 +2,43 @@
 
 ![Alteryx JavaScript](assets/alteryxJS/logo.jpg)
 
-Since version 10.1 of Alteryx there has been an [HTML/JS SDK](https://inspiringingenuity.net/2015/12/03/htmlsdk/) built in for creating custom tools. I have spent some time digging around and thought would share some tips on getting started. As with all tools within Alteryx, there are two parts to the tools - a configuration UI and an engine. This guide is looking at the UI side of the API as it stands at version 11.0. **Please note, while I expect it to be fairly fixed, I cannot guarentee it won't change between versions as the SDK is still maturing**.
+Since version 10.1 of Alteryx there has been an [HTML/JS SDK](https://inspiringingenuity.net/2015/12/03/htmlsdk/) built in for creating custom tools. I have spent some time digging around and thought would share some tips on getting started. As with all tools within Alteryx, there are two parts to the tools - a configuration UI and an engine. This guide is looking at the UI side of the API as it stands at version 11.3 (though most of my playing was in 11.0). I will do another post on the Engine side of the JavaScript SDK as well as one on how to do value previews within the designer (like the Formula tool or the Omnibus Regex tool). **Please note, while I expect it to be fairly fixed, I cannot guarentee it won't change between versions as the SDK is still maturing**.
 
-As a simple demo, the idea in this post is to have a custom tool which will add a new column of data with the default value of `Hello from JavaScript`. The user will be able to name the column and change the value added. In the next post, I will get down and dirty into the guts of the Formula tools callback and show you how to do preview and so forth.
+As a simple demo, the idea in this post is to have a custom tool which will add a new column of data with the default value of `Hello from JavaScript`. The user will be able to name the column and change the value of the text. In the next post, I will get down and dirty into the guts of the Formula tools callback and show you how to do preview and so forth and convert this to a templated string.
 
-This code in this is in [TypeScript](http://www.typescriptlang.org/) but there is no need to use it and you can work in vanila JavaScript if you prefer. As Alteryx's JavaScript engine is based on top of a recent version of the [V8 engine](https://en.wikipedia.org/wiki/Chrome_V8), you can use virtually all of the ES6/2015 features.
+The code in this post uses [TypeScript](http://www.typescriptlang.org/) as I wanted the typings file help. This post wont cover any of the set up for TypeScript compilation. There is however no need to use it and you can work in vanila JavaScript if you prefer. As Alteryx's JavaScript engine is based on top of a recent version of the [V8 engine](https://en.wikipedia.org/wiki/Chrome_V8), you can use virtually all of the ES6/2015 features.
 
 ![v8 Engine](assets/alteryxJS/v8Engine.jpg)
 
 ## JavaScript within Alteryx
 
-Version 11 of a Alteryx is a fantastic demonstration of combining a traditional [WinForms](https://msdn.microsoft.com/en-us/library/system.windows.forms(v=vs.110).aspx) applications with HTML5 pieces. It is impressively seamless and integrated into the experience. In the screenshot below, both the universal search and the new data insights within the Browse tool are both writen in HTML nad JavaScript.
+Version 11 of a Alteryx is a fantastic demonstration of combining a traditional [WinForms](https://msdn.microsoft.com/en-us/library/system.windows.forms(v=vs.110).aspx) applications with HTML5 pieces. It is impressively seamless and integrated into the UI experience. In the screenshot below, both the universal search and the new data insights within the Browse tool are both writen in HTML and JavaScript.
 
 ![Designer in v11](assets/alteryxJS/designer11.jpg)
 
-Various tools' property UIs have been rewritten to use most notably the Formula tool but also various of the R based tools (the Predictive and Prescriptive tools) amongst others. Within the designer, the [CEF](https://en.wikipedia.org/wiki/Chromium_Embedded_Framework) is used to run these components.
+Various tools' property UIs have been rewritten to use HTML - most notably the Formula tool but also various of the R-based tools (the Predictive and Prescriptive tools). Within the designer, the [CEF](https://en.wikipedia.org/wiki/Chromium_Embedded_Framework) is used to run these components.
 
 ![Alteryx CEF](assets/alteryxJS/alteryxCEF.jpg)
 
-Within the engine, there is no need for the graphical components but you can still run code written in JavaScript (as we will look at below). I could hazard a guess how they might have integrated here but it would be little more than a guess. My experimenting has had no difficulty working with it so will put it under the 'magic' category for now:
+Within the engine, there is no need for the graphical components but the entry point is still an HTML file running within a CEF environment.
 
-`Any sufficiently advanced technology is indistinguishable from magic.` *Arthur C Clarke*
-
-One of the great features of the architecture of Alteryx, is that there is no need to use the same language to develop the engine pieces as you do the UI. Alteryx themselves write their core tools using C++ for the engine and C# or HTML for the UI. If you have existing .Net or C++ custom tools, you can upgrade the UI to use HTML. The only complication which can be a little fiddly is to match the required configuration format out of the JavaScript.
+One of the great features of the architecture of Alteryx, is that there is no need to use the same language to develop the engine pieces as you do the UI. Alteryx themselves write their core tools using C++ for the engine and C# or HTML for the UI. If you have existing .Net or C++ custom tools, you can upgrade the UI to use HTML. The only complication which can be a little fiddly is to match the required configuration format out of the JavaScript. I believe, you will also need to still include the `ini` file to get the DLL loaded into Alteryx as well.
 
 ## Digging into the SDK
 
-Most of this post's contents come from examing the source code of some of the pieces built into the Designer in version 11.0. If you want to take a look around, the first place to start is the `bin\HtmlPlugins` folder within Alteryx's installation folder. This is where all of the built-in plugins are placed. You will find different examples ranging from the simple RecordID (`AlteryxBasePluginsGui.RecordID.RecordID`) which calls onto a C++ based function, through to all the optimisation plugins which use and R based macros behind them, and onto the new Formula tool (`AlteryxBasePluginsGui.Formula.Formula`) with it's more advanced UI but still using the C++ code behind. There is also an example plugin in this folder (`JavascriptPluginExample`) which has lots of bits and pieces pointing you in the direction you might need to go.
+Most of this post's contents come from examing the source code of some of the pieces built into the Designer in version 11.0. *Please note, in 11.3 these folders have been cleaned up, but the API is still the same I think.*
 
-The second location (and the one full of all the goodies) is `bin\RuntimeData\HtmlAssets\Shared\1\lib`. In here you will find all the source for the types used by the SDK. You can also find some of the unit test files within this folder (at least in the current version, I expect these will vanish in later versions). This gives an awful lot of insight into how to call the API and some of this guide is based on what I found examining these.
+If you want to take a look around, the first place to start is the `bin\HtmlPlugins` folder within Alteryx's installation folder. This is where all of the built-in plugins are placed. You will find different examples ranging from the simple RecordID (`AlteryxBasePluginsGui.RecordID.RecordID`) which calls onto a C++ based function, through to all the optimisation plugins which use and R based macros behind them, and onto the new Formula tool (`AlteryxBasePluginsGui.Formula.Formula`) with it's more advanced UI but still using the C++ code behind. There is also an example plugin in this folder (`JavascriptPluginExample`) which has lots of bits and pieces pointing you in the direction you might need to go.
+
+The second location (and the one full of all the goodies in 11.0) is `bin\RuntimeData\HtmlAssets\Shared\1\lib`. In here you will find all the source for the types used by the SDK. You can also find some of the unit test files within this folder (at least in the current version, I expect these will vanish in later versions). This gives an awful lot of insight into how to call the API and some of this guide is based on what I found examining these.
 
 *While you are in here if you look a couple of directories above you will find the Data Breaker Easter Egg. After that all you need to do is work out how to start it within the designer!*
 
 ![Data Breaker](assets/alteryxJS/dataBreaker.jpg)
 
-Looking around at the plug in widgets in this location, it is easy to see they are using React for creating UI components. This is great as it is pretty easy to use these widgets for building new tools UIs.
+Looking around at the plug in widgets in this location, it is easy to see they are using React for creating UI components (there are various JSX files). This is great as it is pretty easy to use these widgets for building your own tool's UIs.
 
-In order to make it a little bit easier to work with the SDK within TypeScript, I have stuck together a [type definition file](https://github.com/jdunkerley/AlteryxAddIns/blob/TableauWDC/Alteryx.d.ts) for the SDK as I see it. This is clearly not a first party supported file, so while I'll do my best to keep it inline with API and correct mistakes, I expect there will be a few mistakes in it! It is not looking at the widget components only the classes supporting them at present.
+In order to make it a little bit easier to work with the SDK within TypeScript, I have stuck together a [type definition file](https://github.com/jdunkerley/AlteryxAddIns/blob/TableauWDC/AlteryxDesigner.d.ts) for the SDK as I see it. This is clearly not a first-party supported file, so while I'll do my best to keep it inline with API and correct mistakes (I expect there will be a few mistakes in it!). It is not looking at the widget components only the classes supporting them at present.
 
 ### Class Overview
 
@@ -176,7 +176,7 @@ There are various specialised versions of the `DataItem` class. The first set ('
 | FieldSelector | A Field Name from an incoming connection (read via `MetaData` and supporting type filtering, also allows for new fields) |
 | FieldSelectorMulti | Multipe Field Name from an incoming connection (**does not** extend FieldSelector and there are some API differences) |
 
-There are various other but these get into more specialised use. Also note, these haven't been added to the typings file yet:
+There are various other but these get into more specialised use. Also note, these haven't been added to the typings file yet. I am sure this list will also increase as Alteryx expand the number of JavaScript tools:
 
 * FormulaData: for the Formula tool
 * LayoutData
@@ -222,6 +222,8 @@ C:\Program Files\Alteryx\bin\HtmlPlugins>mklink /J HelloFromJS D:\Repos\AlteryxA
 Junction created for HelloFromJS <<===>> D:\Repos\AlteryxAddIns\HelloFromJS
 ```
 
+### XML Configuration
+
 The first file we need to create in here is the XML configuration file which tells Alteryx how to load the plugin. It needs to be called the same as the folder followed by `Config.xml`. Add the following content:
 
 ``` XML
@@ -249,7 +251,7 @@ The first file we need to create in here is the XML configuration file which tel
 
 This configuration file has various parts worth taking a quick look at.
 
-### Entry Point
+#### Engine Settings
 
 ``` XML
   <EngineSettings EngineDll="HTML" EngineDllEntryPoint="HelloFromJS.html" SDKVersion="10.1"/>
@@ -263,19 +265,126 @@ This tells the engine the location and type of the engine plugin it needs to loa
 
 This value is copied as is straight into the workflows XML configuration.
 
-### Gui Settings and Connections
+#### Gui Settings and Connections
 
 The attributes on the `GuiSettings` are for the designer side of Alteryx. These point to the entry point HTML and to the image that will be used in the toolbar. It also contains a list of the connections both incoming (`InputConnections`) and outgoing (`OutputConnection`). Each connection is defined by a single XML element with a few different attributes. The order they are listed in is the order they will be displayed on the tool.
 
 | Attribute | Description |
 | --- | --- |
 | Name | Name of the connection |
-| Type | Connection or Action |
+| Type | Connection (haven't seen any other values used here) |
 | Label | Single letter label for connection  (Optional) |
 | AllowMultiple | Boolean flag to allow multiple inputs for an input connection (Defaults to false, ignored on outputs) |
 | Optional | Is it a required connection (Defaults to true) |
 
-### Meta Data
+The Icon specifies the relative path to the image to use. As with other Alteryx tools this should be 171x171 png file:
+
+![Hello From JavaScript Image](assets/alteryxJS/HelloFromJS.png)
+
+#### Meta Data Settings
+
+The last section allows you to specify meta data about the tool. This is a big improvement from the old .Net SDK where you couldn't specify values at the tool level (Alteryx themselves did it by having entries within `DefaultSettings.xml`), hopefully this will filter back into the other SDKs in later versions.
+
+The first element, `Name`, specified the display name for the tool to use within the designer. The next element, `Description`, provides the text which the user will see if they hover over the tool within the ribbon. The `CategoryName` choose which group to display the tool within. If not present then it will be added. If not specified then it will appear in the 'Laboratory' category.
+
+You can also add `SearchTags`, which is a comma separated list of values that will be used by the Global Search will use to find tools within Alteryx. This is optional but necessary if you want you tool to be found!
+
+You can also add an Example element to provide some help for users to get started. This needs to be added within the `MetaData` section and if present will be shown as a link when the user hovers over the tool:
+
+``` XML
+      <Example>
+        <Description>Open Example</Description>
+        <File>..\..\..\bin\HtmlPlugins\OmniBusRegex\OmniBusRegEx.yxmd</File>
+      </Example>
+```
+
+The image below is taken from the OmniBus Regex tool but shows what the output looks like for a fully configured HTML tool:
+
+![Omnibus Regex](assets/alteryxJS/omnibusHover.jpg)
+
+### Engine Entry Point: HelloFromJS.html
+
+As specified in the `EngineSettings`, the Alteryx Engine will use the HTML engine to run the tool loading `HelloFromJS.html`. This is a relative path to the configuration directory. For this post the code is just provided as is, I will cover the engine and life cycle of a tool in a later post.
+
+``` html
+<html>
+    <head>
+        <script>
+            document.write('<script src="' + window.Alteryx.LibDir + '1/lib/compiled/alteryx/engine/main.js"><\/script>');
+        </script>
+        <script src="HelloFromJS.js"></script>
+    </head>
+    <body>
+    </body>
+</html>
+```
+
+This file loads the Alteryx Engine's JavaScript into the window then load the `HelloFromJS.js` file. In my case this is the out of a TypeScript compilation of `HelloFromJS.ts` file:
+
+``` typescript
+/// <reference path="../AlteryxEngine.d.ts" />
+const globalConfiguration = {
+    state: '',
+    columnName: 'HelloFromJS',
+    value: 'Hello from JavaScript'
+}
+
+Alteryx.Plugin.DefineConnections = () => {
+    console.log('DefineConnections Called.')
+    return {
+        IncomingConnections: [{ type: 'Input' }],
+        OutgoingConnections: [{ name: 'Output' }]
+    }
+}
+
+Alteryx.Plugin.PI_Init = (config) => {
+    console.log('PI_Init Called.')
+    globalConfiguration.state = 'Inited'
+    globalConfiguration.columnName = config.Configuration['ColumnName'] || globalConfiguration.columnName
+    globalConfiguration.value = config.Configuration['Value'] || globalConfiguration.value
+}
+
+Alteryx.Plugin.II_Init = (metaInfo) => {
+    console.log(`II_Init Called: ${metaInfo.Connection}.`)
+    globalConfiguration.state = 'Connected'
+    const newField: Alteryx.FieldInfo = { name: globalConfiguration.columnName, type: 'V_WString', size: 64532 }
+    Alteryx.Engine.SendMessage.RecordInfo('Output', { Field: [...metaInfo.RecordInfo.Field, newField] })
+}
+
+Alteryx.Plugin.II_PushRecords = (data) => {
+    console.log(`II_PushRecords Called: ${data.Connection}.`)
+    Alteryx.Engine.SendMessage.PushRecords('Output', data.Records.map(r => [...r, globalConfiguration.value]))
+    Alteryx.JsEvent(JSON.stringify({ Event: 'PushRecords', Connection: 'Output', ToolProgress: data.Progress, Records: '[]' }))
+}
+
+Alteryx.Plugin.II_AllClosed = () => {
+    console.log('II_AllClosed Called.')
+    globalConfiguration.state = 'Closed.'
+    Alteryx.Engine.SendMessage.CloseOutput('Output')
+    Alteryx.Engine.SendMessage.Complete()
+}
+
+Alteryx.Plugin.PI_Close = () => {
+    console.log('PI_Close Called.')
+    if (globalConfiguration.state === 'Inited') {
+        Alteryx.Engine.SendMessage.Error('HelloFromJS requires an Input connection')
+    }
+    Alteryx.Engine.SendMessage.PI_Close()
+}
+```
+
+Again I have a [type definition file](https://github.com/jdunkerley/AlteryxAddIns/blob/TableauWDC/AlteryxEngine.d.ts) to help when working with the engine side of the SDK.
+
+### Gui Entry Point: HelloFromJSGui.html
+
+So at this point we have a tool configuration and an engine to run it. At this point if you opened Alteryx and went to the `Developer` tab you would find the tool waiting there. It would also work and add the default column and value but has no designer yet:
+
+![Developer Ribbon](assets/alteryxJS/developerToolgroup.jpg)
+
+![Tool with no Designer](assets/alteryxJS/functioningToolNoUI.jpg)
+
+To create the UI again we need to create the HTML entry point:
+
 
 ## Installation in HTML Run
 
