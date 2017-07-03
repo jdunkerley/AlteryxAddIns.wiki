@@ -10,6 +10,16 @@ The code in this post uses [TypeScript](http://www.typescriptlang.org/) as I wan
 
 ![v8 Engine](assets/alteryxJS/v8Engine.jpg)
 
+## Downloads
+
+All of the code for this post is on GitHub:
+
+- [The HelloFromJS Tool](https://github.com/jdunkerley/AlteryxHelloFromJS/)
+- [Alteryx Designer Type Definitions](https://github.com/jdunkerley/AlteryxAddIns/blob/master/AlteryxDesigner.d.ts)
+- [Alteryx Engine Type Definitions](https://github.com/jdunkerley/AlteryxAddIns/blob/master/AlteryxEngine.d.ts)
+- [YXI Powershell Script](https://github.com/jdunkerley/AlteryxHelloFromJS/blob/master/CreateYXI.ps1)
+- [Final YXI File](assets/alteryxJS/HelloFromJS_1.0.0.0.yxi)
+
 ## JavaScript within Alteryx
 
 Version 11 of a Alteryx is a fantastic demonstration of combining a traditional [WinForms](https://msdn.microsoft.com/en-us/library/system.windows.forms(v=vs.110).aspx) applications with HTML5 pieces. It is impressively seamless and integrated into the UI experience. In the screenshot below, both the universal search and the new data insights within the Browse tool are both writen in HTML and JavaScript.
@@ -38,7 +48,7 @@ The second location (and the one full of all the goodies in 11.0) is `bin\Runtim
 
 Looking around at the plug in widgets in this location, it is easy to see they are using React for creating UI components (there are various JSX files). This is great as it is pretty easy to use these widgets for building your own tool's UIs.
 
-In order to make it a little bit easier to work with the SDK within TypeScript, I have stuck together a [type definition file](https://github.com/jdunkerley/AlteryxAddIns/blob/TableauWDC/AlteryxDesigner.d.ts) for the SDK as I see it. This is clearly not a first-party supported file, so while I'll do my best to keep it inline with API and correct mistakes (I expect there will be a few mistakes in it!). It is not looking at the widget components only the classes supporting them at present.
+In order to make it a little bit easier to work with the SDK within TypeScript, I have stuck together a [type definition file](https://github.com/jdunkerley/AlteryxAddIns/blob/master/AlteryxDesigner.d.ts) for the SDK as I see it. This is clearly not a first-party supported file, so while I'll do my best to keep it inline with API and correct mistakes (I expect there will be a few mistakes in it!). It is not looking at the widget components only the classes supporting them at present.
 
 ### Class Overview
 
@@ -68,8 +78,8 @@ The `Gui` property on the Alteryx object is where we can hook our custom tool in
         getRecentAndSavedExpressions: () => void
         setRecentAndSavedExpressions: (expressions: recentAndSavedExpressions) => void
 
-        BeforeLoad?: (manager: Manager, dataItems: AlteryxDataItems.DataItem[], json: any) => void
-        AfterLoad?: (manager: Manager, dataItems: AlteryxDataItems.DataItem[]) => void
+        BeforeLoad?: (manager: Manager, dataItems: AlteryxDataItems, json: any) => void
+        AfterLoad?: (manager: Manager, dataItems: AlteryxDataItems) => void
         BeforeGetConfiguration?: (json: any) => any
         Annotation?: (manager: Manager) => string
     }
@@ -81,7 +91,7 @@ The first four functions (`Initialize`, `GetConfiguration`, `SetConfiguration` a
 
 ![Life cycle of an HTML designer](assets/alteryxJS/jsPluginLifeCycle.png)
 
-The final four functions allow you to control the how the Xml configuration is converted into `AlteryxDataItems.DataItems` and then stored in the `manager` before being passed to any `plugin-widgets` or any other GUI parts. `BeforeLoad` is called prior to the page being rendered. Alteryx will have made an attempt to convert the Xml into a set of `DataItems`. A `DataItem` is just a class holding a value and allowing it to be observed so that on change associated HTML components can be updated. The `manager` is an `Manager` class which holds the set of `DataItem`s and is responsible for rendering back into JSON. More details on these classes below.
+The final four functions allow you to control the how the Xml configuration is converted into `DataItems` and then stored in the `manager` before being passed to any `plugin-widgets` or any other GUI parts. `BeforeLoad` is called prior to the page being rendered. Alteryx will have made an attempt to convert the Xml into a set of `DataItems`. A `DataItem` is just a class holding a value and allowing it to be observed so that on change associated HTML components can be updated. The `manager` is an `Manager` class which holds the set of `DataItem`s and is responsible for rendering back into JSON. More details on these classes below. The `dataItems` argument gives you access to module to create new `DataItems` in code.
 
 After `BeforeLoad` is called, the page is then loaded into the Chromium browser and then `AfterLoad` is called. This gives you another opportunity to perform any page initialisation you might need but knowing that the DOM elements will be available.
 
@@ -222,6 +232,8 @@ C:\Program Files\Alteryx\bin\HtmlPlugins>mklink /J HelloFromJS D:\Repos\AlteryxA
 Junction created for HelloFromJS <<===>> D:\Repos\AlteryxAddIns\HelloFromJS
 ```
 
+One nice benefit of this approach is that as you edit the HTML and JavaScript, Alteryx automatically picks up the new changes as it reads them every time the UI is displayed or the workflow is run. This makes the development cycle massively shorter than with the .Net or C++ SDKs.
+
 ### XML Configuration
 
 The first file we need to create in here is the XML configuration file which tells Alteryx how to load the plugin. It needs to be called the same as the folder followed by `Config.xml`. Add the following content:
@@ -340,14 +352,16 @@ Alteryx.Plugin.DefineConnections = () => {
 Alteryx.Plugin.PI_Init = (config) => {
     console.log('PI_Init Called.')
     globalConfiguration.state = 'Inited'
-    globalConfiguration.columnName = config.Configuration['ColumnName'] || globalConfiguration.columnName
-    globalConfiguration.value = config.Configuration['Value'] || globalConfiguration.value
+    if (config.Configuration) {
+        globalConfiguration.columnName = config.Configuration['ColumnName'] || globalConfiguration.columnName
+        globalConfiguration.value = config.Configuration['Value'] || globalConfiguration.value
+    }
 }
 
 Alteryx.Plugin.II_Init = (metaInfo) => {
     console.log(`II_Init Called: ${metaInfo.Connection}.`)
     globalConfiguration.state = 'Connected'
-    const newField: Alteryx.FieldInfo = { name: globalConfiguration.columnName, type: 'V_WString', size: 64532 }
+    const newField: Alteryx.RecordFieldInfo = { name: globalConfiguration.columnName, type: 'V_WString', size: 64532 }
     Alteryx.Engine.SendMessage.RecordInfo('Output', { Field: [...metaInfo.RecordInfo.Field, newField] })
 }
 
@@ -373,7 +387,7 @@ Alteryx.Plugin.PI_Close = () => {
 }
 ```
 
-Again I have a [type definition file](https://github.com/jdunkerley/AlteryxAddIns/blob/TableauWDC/AlteryxEngine.d.ts) to help when working with the engine side of the SDK.
+Again I have a [type definition file](https://github.com/jdunkerley/AlteryxAddIns/blob/master/AlteryxEngine.d.ts) to help when working with the engine side of the SDK.
 
 ### Gui Entry Point: HelloFromJSGui.html
 
@@ -383,14 +397,185 @@ So at this point we have a tool configuration and an engine to run it. At this p
 
 ![Tool with no Designer](assets/alteryxJS/functioningToolNoUI.jpg)
 
-To create the UI again we need to create the HTML entry point:
+To create the UI again we need to create the HTML entry point. Create a new file called `HelloFromJSGui.html` with the following content:
+
+``` html
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Hello From JavaScript</title>
+    <script type="text/javascript">
+        document.write(`<link rel="stylesheet" type="text/css" href="${window.Alteryx.LibDir}1/css/alteryx-config.css">`)
+        document.write(`<link rel="stylesheet" type="text/css" href="${window.Alteryx.LibDir}1/lib/alteryx/gui/plugin-widgets/alteryx-desktop-widgets.css">`)
+        document.write(`<link rel="stylesheet" type="text/css" href="${window.Alteryx.LibDir}1/lib/build/designerDesktop.css">`)
+        document.write(`<script src="${window.Alteryx.LibDir}1/lib/build/designerDesktop.bundle.js">\x3c/script>`)
+    </script>
+    <script src="HelloFromJSGui.js"></script>
+    <style>
+.alteryx-toggle-switch-outer {
+  position: absolute;
+  right: 4px;
+}
+    </style>
+</head>
+<body>
+</body>
+</html>
+```
+
+This html file will load the required CSS files and JS for the Alteryx PlugIn widgets and frameworks. There is a small correction to the CSS that I found I needed to apply which makes the toggle switches appear on the right hand side of the UI (as seems to be the norm within the R based tools). This will load the JavaScript for the UI from `HelloFromJSGui.js`. Again in my case I am using Typescript so this is the output of the TypeScript compiler from `HelloFromJSGui.ts`. Before looking at the code, first need to add a form for user to manipulate. Add the following to the `body` of the html:
+
+``` html
+    <form>
+        <fieldset>
+            <legend class='blueTitle'>New Field</legend>
+
+            <label for="fieldName">Column Name</label>
+            <alteryx-pluginwidget type="TextBox" id="fieldName" dataName="ColumnName"></alteryx-pluginwidget>
+            <label for="fieldName" style="color:red" id="fieldNameValid"></label>
+
+            <label for="fieldValue">Value</label>
+            <alteryx-pluginwidget type="TextBox" id="fieldValue" dataName="Value"></alteryx-pluginwidget>
+        </fieldset>
+    <form>
+```
+
+Now if we access the tool in Alterys you get the initial UI:
+
+![Initial UI](assets/alteryxJS/initialUI.jpg)
+
+Now for the TypeScript code behind:
+
+``` typescript
+/// <reference path="../AlteryxDesigner.d.ts" />
+
+Alteryx.Gui.BeforeLoad = (manager, dataItems) => {
+  if (!manager.GetDataItemByDataName('ColumnName')) {
+    manager.AddDataItem(new dataItems.SimpleString({ dataname: 'ColumnName', id: 'ColumnName', initialValue: 'HelloFromJS' }))
+  }
+  if (!manager.GetDataItemByDataName('Value')) {
+    manager.AddDataItem(new dataItems.SimpleString({ dataname: 'Value', id: 'Value', initialValue: 'Hello From JavaScript' }))
+  }
+}
+
+Alteryx.Gui.AfterLoad = (manager) => {
+  const ColumnNameItem: AlteryxDataItems.SimpleString = manager.GetDataItemByDataName('ColumnName')
+  ColumnNameItem.BindUserDataChanged((newValue) => {
+    const newString: string = (newValue || '').toString()
+    const element = document.getElementById('fieldNameValid')
+    if (element) element.innerHTML = (newString.trim() === '') ? 'You must enter a field name' : ''
+  })
+}
+
+Alteryx.Gui.Annotation = (manager) => {
+  const ColumnNameItem: AlteryxDataItems.SimpleString = manager.GetDataItemByDataName('ColumnName')
+  const ValueItem: AlteryxDataItems.SimpleString = manager.GetDataItemByDataName('Value')
+  return `${(ColumnNameItem.getValue())}:\r\n${ValueItem.getValue().replace(/^(.{27}).{3,}/, '$1...')}`
+}
+
+Alteryx.Gui.BeforeGetConfiguration = (json) => {
+  if ((json.Configuration.ColumnName || '').trim() === '') {
+    json.Configuration.ColumnName = 'NewJSColumn'
+    json.Annotation = `NewJSColumn:\r\n${(json.Annotation || '').replace(/^.*?:\r\n/, '')}`
+  }
+  return json
+}
+
+```
+
+This sample covers the basics for creating a configuration UI. The `BeforeLoad` method will set up default values for `ColumnName` and `Value`. `AfterLoad` is used to validate the entry, warning the user if they haven't entered a column name. The `Annotation` function constructs the default annotation from the manager's values. It uses the standard convention Alteryx use of truncating string after 30 characters. Finally the `BeforeGetConfiguration` puts in a default column name if the user has deleted it.
+
+The final UI and results look like:
+
+![Final UI](assets/alteryxJS/finalUIAndDemo.jpg)
+
+## Installation via YXI Files
+
+The easiest way to package and install an HTML custom is tool is via the YXI format Alteryx use. Alteryx use this for some of their extensions such as the [Google sheets tools](https://gallery.alteryx.com/#!app/Google-Sheets-Tools/5952d212a18e9e0e48a0cafe). The format is just a zip file. If you rename it from yxi to zip you can take a look inside. Inside you will find:
+
+- A `Config.xml` specifying the meta data of the plugin
+- An image file (whose name is specified in the configuration file)
+- One or more folders containing the acutal plugins
+
+The code below shows the `Config.xml` for the `HelloFromJS` tool created in this post
+
+``` xml
+<?xml version="1.0"?>
+<AlteryxJavaScriptPlugin>
+    <Properties>
+        <MetaInfo>
+            <Name>HelloFromJS</Name>
+            <Description>Java Script example tool.</Description>
+            <ToolVersion>1.0.0.0</ToolVersion>
+            <CategoryName>Developer</CategoryName>
+            <Author>James Dunkerley</Author>
+           <Icon>HelloFromJS.png</Icon>
+        </MetaInfo>
+    </Properties>
+</AlteryxJavaScriptPlugin>
+```
+
+This is the information which will be displayed to the users when they install the yxi file:
+
+![YXI Installer](assets/alteryxJS/yxiInstaller.jpg)
+
+The PowerShell script below will create the YXI from a given folder:
+
+``` powershell
+param($folder, $version)
+$ErrorActionPreference = "Stop"
+
+$dom = $env:userdomain
+$usr = $env:username
+$fullName = ([adsi]"WinNT://$dom/$usr,user").fullname
+
+$folder = Resolve-Path $folder
+$name = Split-Path $folder -Leaf
+$parent = Split-Path $folder -Parent
+
+$temp = $([System.IO.Path]::GetTempFileName())
+Remove-Item $temp
+New-Item $temp -type directory
+push-location $temp
+New-Item $name -type directory
+
+$config = Get-Content "$folder\${name}Config.xml"
+$category = @(@($config -split "\n") -match '.*CategoryName.*')[0] -replace ".*<CategoryName>(.*)</CategoryName>.*",'$1'
+$description = @(@($config -split "\n") -match '.*Description.*')[0] -replace ".*<Description>(.*)</Description>.*",'$1'
+
+$configFile = Join-Path $temp "Config.xml"
+
+Set-Content $configFile -Value '<?xml version="1.0"?>'
+Add-Content $configFile -Value '<AlteryxJavaScriptPlugin>'
+Add-Content $configFile -Value '    <Properties>'
+Add-Content $configFile -Value '        <MetaInfo>'
+Add-Content $configFile -Value "            <Name>$name</Name>"
+Add-Content $configFile -Value "            <Description>$description</Description>"
+Add-Content $configFile -Value "            <ToolVersion>$version</ToolVersion>"
+Add-Content $configFile -Value "            <CategoryName>$category</CategoryName>"
+Add-Content $configFile -Value "            <Author>$fullName</Author>"
+Add-Content $configFile -Value "           <Icon>$name.png</Icon>"
+Add-Content $configFile -Value '        </MetaInfo>'
+Add-Content $configFile -Value '    </Properties>'
+Add-Content $configFile -Value '</AlteryxJavaScriptPlugin>'
+
+Get-ChildItem $folder -Exclude '*.ts', '*.map', 'node_modules', '*.bak', 'yarn.lock', 'package.json', 'ts*.json' | Copy-Item -Destination "$temp\$name"
+Compress-Archive -Path ("$folder\$name.png", $configFile, "$temp\$name") -DestinationPath "$temp\$name.zip" -Verbose -Update
+
+$target = "$parent\${name}_$version.yxi"
+if (Test-Path $target) {
+    Remove-Item $target
+}
+
+Move-Item "$temp\$name.zip" $target
+Pop-Location
+Remove-Item $temp -Recurse -Force
+```
+
+It is set up to ignore the TypeScript files and other support files needed to make the plugin. It reads a lot from the tools config and makes an assumption that the icon for the tool is names the same as the tool with a png extension. To run you just need to give a path and a version: `.\CreateYXI.ps1 .\HelloFromJS 1.0.0.0`.
 
 
-## Installation in HTML Run
-
-The easiest way to package and install 
-
-### YXI Files
 
 ## What's Next
 
