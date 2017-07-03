@@ -4,7 +4,7 @@
 
 Since version 10.1 of Alteryx, there has been an [HTML/JS SDK](https://inspiringingenuity.net/2015/12/03/htmlsdk/) built in for creating custom tools. I have spent some time digging around and thought would share some tips on getting started. As with all tools within Alteryx, there are two parts to the tools - a configuration UI and an engine. This guide is looking at the UI side of the API as it stands at version 11.3 (though most of my playing was in 11.0). I will do another post on the Engine portion of the JavaScript SDK as well as one on how to do value previews within the designer (like the Formula tool or the Omnibus Regex tool). **Please note, while I expect it to be reasonably fixed, I cannot guarantee it won't change between versions as the SDK is still maturing**.
 
-As a simple demo, the idea in this post is to have a custom tool which will add a new column of data with the default value of `Hello from JavaScript`. The user will be able to name the column and change the value of the text. In the next post, I will get down and dirty into the guts of the Formula tools callback and show you how to do a preview and so forth and convert this to a templated string.
+As a simple demo, the idea in this post is to have a custom tool which will add a new column of data with the default value of `Hello from JavaScript`. The user will be able to name the column and change the value of the text. In the next post, I will get down and dirty into the guts of the Formula tool and its functions and callbacks, showing you how to do preview values and converting this tool to use a templated string.
 
 The code in this post uses [TypeScript](http://www.typescriptlang.org/) as I wanted the typings file help. This post won't cover any of the set up for TypeScript compilation. There is, however, no need to use it and you can work in vanilla JavaScript if you prefer. As Alteryx's JavaScript engine is based on top of a recent version of the [V8 engine](https://en.wikipedia.org/wiki/Chrome_V8), you can use virtually all of the ES6/2015 features.
 
@@ -80,7 +80,7 @@ The `Gui` property on the Alteryx object is where we can hook our custom tool in
 
         BeforeLoad?: (manager: Manager, dataItems: AlteryxDataItems, json: any) => void
         AfterLoad?: (manager: Manager, dataItems: AlteryxDataItems) => void
-        BeforeGetConfiguration?: (json: any) => any
+        BeforeGetConfiguration?: (json: beforeGetConfiguration) => any
         Annotation?: (manager: Manager) => string
     }
 ```
@@ -575,10 +575,10 @@ Remove-Item $temp -Recurse -Force
 
 It is set up to ignore the TypeScript files and other support files needed to make the plugin. It reads a lot from the tools config and makes an assumption that the icon for the tool is named the same as the tool with a png extension. To run you just need to give a path and a version: `.\CreateYXI.ps1 .\HelloFromJS 1.0.0.0`.
 
-
+Congratulations - that is it. We have created a new tool and an installer for other people to use!
 
 ## What's Next
 
-In the next post, I will take a look at how to use the JsEvent function and callbacks to create value previews. It will cover a rough overview of how the v11 Formula tool works, and I will also cover how the Omnibus Regex tool works as well.
+In the next post, I will take a look at how to use the `JsEvent` function and callbacks to create value previews. It will cover a rough overview of how the v11 Formula tool works, and I will also cover how the Omnibus Regex tool works as well.
 
 Following that, I plan to move on to look at the Engine side of the SDK and cover how it works within JavaScript.
