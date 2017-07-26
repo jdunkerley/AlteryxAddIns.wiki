@@ -2,11 +2,9 @@
 
 This post continues looking into the UI side of the Alteryx HTML/JS SDK. Specifically, this looks at how to create preview values using some of the method found within the Formula Tool. As with the [last post](Alteryx-JavaScript-SDK), it is based on examining the workings in version 11.0 but I believe nothing has changed in 11.3.
 
-Like most of the JS SDK, none of this is documenented yet and is all subject to change. I expect a lot of it is fairly fixed but as before - use at your own risk!
+Like most of the JS SDK, none of this is documenented yet and is all subject to change. I expect a lot of it is fairly fixed but as before - use at your own risk! As stated in the last post, most of this comes from digging around within the source that was included in 11.0.
 
-## Update to last post ##
-
-I have expanded the functionality of the `CreateYXI` script. It now allows you to package multiple tools simultaneously. <TODO>
+For the examples, I am often using the `console.log` function. Alteyrx captures these messages and writes them out to the Messages pane.
 
 ## The JsEvent Function ##
 
@@ -22,9 +20,9 @@ As simple example - the code below will call the Alteryx password encryptor to e
 
 ```javascript
 Alteryx.JsEvent(JSON.stringify({
-    "Event": "Encrypt",
-    "text": "qwerty",
-    "callback": "console.log"
+    Event: "Encrypt",
+    text: "qwerty",
+    callback: "console.log"
 }))
 ```
 
@@ -42,7 +40,8 @@ Below is a non-exhaustive list of events I know of:
 - *SaveExpression*: Saves an expression *(covered below)*
 - *DeleteSavedExpression*: Deletes a saved expression *(covered below)*
 - *RenameSavedExpression*: Renames a saved expression *(covered below)*
-- *TestExpression*: Test an expression with the formula tool and get result or error *(convered below)*
+- *TestExpression*: Test an expression with the formula tool and get syntax object and error messages *(convered below)*
+- *FormulaPreview*: Compute the preview value for an expression *(covered below)*
 
 ## The Formula Tool UI ##
 
@@ -82,9 +81,9 @@ Finally, there is a delete button. This is only shown if the step's detail is ex
 
 ![Formula Row 2](assets/formulaTool/formula-row-2.jpg)
 
-This section of the formula editor consists of two parts: a set of buttons on the left and then main expression editor.
+This section of the formula editor consists of two parts: a set of buttons on the left and then main expression editor. The expression editor is based on top of the [CodeMirror](https://codemirror.net/) editor. It has been set up with custom highlighting rules to cope with the expression syntax. I will cover the event sequence to create the preview value below.
 
-The buttons on the left are:
+Looking at the buttons on the left, running from top to bottom they are:
 
 - Function List
 - Field List
@@ -98,33 +97,191 @@ All four of these are interesting in that they invlove callbacks into the C# wor
 As Alteryx supports extensions of the function library this list is dynamic. This list is populated by `JsEvent` call to the `GenerateFormulaExpressions` event:
 
 ```javascript
-Alteryx.JsEvent(JSON.stringify({"Event": "GenerateFormulaExpressions", "callback": "console.log"}))
+Alteryx.JsEvent(JSON.stringify({Event: "GenerateFormulaExpressions", callback: "console.log"}))
 ```
 
 This event doesn't take any arguments and it will callback to the specified function with an object with 3 properties: `FUNCTIONS`, `OPERATORS` and `CONDITIONALS`. Each of these properties contains and array of function definitions. For example:
 
 ![Binary And Defintiion](assets/formulaTool/binary-and.jpg)
 
-While I doubt this particular flow will be useful (unless you want to implement a bespoke Filter tool UI) it gives a good overview of how these events work.
-
 ![Column and constant list](assets/formulaTool/existing-columns.jpg)
 
 For the column and constant list a combination of methods is used. First, the exisitng columns comes from the meta data of the incoming connection. This availabile by the `manager` object covered in the previous post. If you are on a second or later step then new fields can be added. This is handled with the code itself. Finally the constants are accessed via a `JsEvent` call on the `GetFormulaConstants` event:
 
 ```javascript
-Alteryx.JsEvent(JSON.stringify({"Event": "GetFormulaConstants", "callback": "console.log"}))
+Alteryx.JsEvent(JSON.stringify({Event: "GetFormulaConstants", callback: "console.log"}))
 ```
 
 This will call back with an object containing two properties (`formulaConstants` and `questionConstants`) each with an array of constant meta data.
 
-The last two buttons handle
+The last two buttons handle Saved and Recent Expressions. The first event used `GetFormulaRecentAndSavedExpressions` acts in a similar way to the two above to get a list of Recent and Saved expression. The other events have a little more behind them to enable writing back into the .Net world. Lets look at the simplest: `SaveFormulaRecentExpression`. These is no callback needed on this method but it does have a custom property:
+
+```javascript
+Alteryx.JsEvent(JSON.stringify({Event: "SaveFormulaRecentExpression", expressionText: "1+1"}))
+```
+
+The other events used by these buttons are listed with their parameters:
+
+- *SaveExpression*: Saves an expression (name: string, expression: string)
+- *DeleteSavedExpression*: Deletes a saved expression (expressionName: string)
+- *RenameSavedExpression*: Renames a saved expression (oldName:string, newName: string)
+
+One trick I see on these events used by Alteryx is to get the `callback` to trigger a refresh of the cached values without actually processing the returned value.
+
+While I doubt these particular flows will be useful (unless you want to implement a bespoke Filter tool UI) they give a good overview of how the JsEvent function and callbacks work.
 
 ### Row 3 ###
 
 ![Formula Row 3](assets/formulaTool/formula-row-3.jpg)
 
-### Code Editor and Value Preview ###
+This is a simple field type selector. It is implemented using a `DropDown` plugin widget and a `NumericSpinner` plugin widget. All the enabling and disabling is wired up using React with a lot of bespoke hooks - so unfortunately not a trivial block to reuse.
+
+### Expression Editor and Value Preview ###
+
+Now onto the heart of the Formula tool - the expression editor. For a long while, it had been the most requested feature to add IntelliSense and syntax highlighting. This is provided by the features built into CodeMirror with Alteryx having implemented a special mode and linter for it to use. I haven't tried to see if I can get the editor out of the formula tool, but at least in theory I would assume it was possible.
+
+The value preview is the piece I was most interested in understanding as reproducing this in custom tools would be a nice feature. The diagram below shows the call sequence:
+
+![Preview value flow](assets/formulaTool/preview-flow.png)
+
+The tool sends two JsEvent to get evaluated. The first `FormulaPreview` takes all the steps entered into the formula tool as an array. These are evaluated within the C#/C++ side of the desinger and then an array of results is called back. The code below shows a simple call for an array of two expressions:
+
+```javascript
+Alteryx.JsEvent(JSON.stringify({
+  Event: 'FormulaPreview',
+  connectionName: '',
+  anchorIndex: 0,
+  callback: 'console.log',
+  expressions: [
+    {name: 'Test', type: 'Int32', expression: '3 + 2'},
+    {name: 'Another', type: 'Bool', expression: '1+2=3'}
+  ]
+}))
+// Results in ["5", "True"]
+```
+
+This event and callback allows you to hook in and evaluate expressions. If the expression is invalid however it will return `[Null]` you need to use the `TestExpression` eveget result from the parsing:
+
+```javascript
+Alteryx.JsEvent(JSON.stringify({
+  Event: 'TestExpression',
+  callback: 'console.log',
+  expression: '1+2=3',
+  customFields: []}))
+```
+
+When called this will return an object like:
+
+```javascript
+{
+  error: {
+    charPosition: -1,
+    errorMessage: ""
+  },
+  syntaxObj: "[1,1,"number",2,"op",3,"number",4,"op",5,"number"]"
+}
+```
+
+The `error.errorMessage` will be displayed to the user in the value preview if it is not empty. The `syntaxObj` is used to set the highlighting within the code editor.
 
 ## Omnibus Regex ##
 
+So having been through the formula tool, can we use these calls to create our own UIs. As an experiment, I wanted to create an HTML based UI for the RegEx tool. The goals were to have syntax highlighting and a result preview. The current UI for Omnibus Regex looks like:
+
+![Omnibus Regex UI](assets/formulaTool/omnibus-regex.jpg)
+
+There are a couple of fantastic sites I use to help when writing regular expressions: [Regex101](https://regex101.com/) and [Regexr](http://regexr.com/). Ideally, would be great to have all the functionality of one of these sites. However as a starting point I will settle for using CodeMirror and adding syntax highlighting. It is worth noting that the `CodeEditor` widget is so specialised for expression editing, it is worth starting with a vanila CodeMirror. As we will be using the Alteryx CSS files it will still end up looking correct! For the syntax highlighting I used code by [Douglas Duteil](https://github.com/douglasduteil) creating a [`regex` mode](https://gist.github.com/douglasduteil/5089187) for CodeMirror. In order to use these within an Alteryx tool, it is as simple as downloading the JavaScript and CSS for CodeMirror and this mode and then including in your `head` section:
+
+```html
+    <link rel="stylesheet" href="codemirror.css">
+    <link rel="stylesheet" href="codemirror-regex.css">
+    <script src="codemirror.js"></script>
+    <script src="codemirror-regex.js"></script>
+```
+
+For the expression editor, this is just a standard text box hooked into CodeMirror in `regex` mode:
+
+```javascript
+const codeMirrorEditor = CodeMirror.fromTextArea(document.getElementById('regularExpression'), {
+  mode: 'regex'
+})
+```
+
+The change event of the editor is then hooked into an `AlteryxDataItems.SimpleString` holding the expression (this is all hooked up within the `AfterLoad` method):
+
+```javascript
+  const regExExpressionItem = manager.GetDataItem('RegExExpressionTemp')
+  codeMirrorEditor.getDoc().setValue(regExExpressionItem.value)
+  codeMirrorEditor.on('
+    change', 
+    () => regExExpressionItem.setValue(codeMirrorEditor.getDoc().getValue()))
+```
+
+Most of the rest of the UI is a set of PlugIn Widgets linked to the data items. I will cover using plug in widget in more detail in another post:
+
+- Mode is `DropDown` widget. It's linked to a `AlteryxDataItems.StringSelector` with the set of supported modes (all but Parse at present).
+- Input is another `DropDown` widget. This time it is running in `FieldSelector` mode linked to the input connection.
+- There are two `CheckBox` widgets one for showing the preview and one for case insensitiviy.
+
+Each of the modes has it's own set of additional inputs. Again these are just plugin widgets - just `TextBox`s, `CheckBox`s and `DropDown`s. Each mode is contained within a `FieldSet` and when the Mode dropdown is changed the needed `FieldSet` is shown. This is done by hooking onto the `UserDataChanged` event of the DataItem:
+
+```javascript
+  const methodItem = manager.GetDataItem('MethodTemp')
+  methodItem.BindUserDataChanged((v) => {
+    document.getElementById('MatchFieldSet').style.display = (v === 'Match' ? 'block' : 'none')
+    document.getElementById('ReplaceFieldSet').style.display = (v === 'Replace' ? 'block' : 'none')
+    document.getElementById('ColumnFieldSet').style.display = (v === 'ParseSimpleColumns' ? 'block' : 'none')
+  })
+```
+
+Hooking onto this event and the associated `DataChanged` event is how all of the wiring in OmniBus Regex UI is implemented. Allow of the binding is done within the `AfterLoad` method on the `Alteryx.Gui` object. The `BeforeLoad` object is used to reshape the data items from their native layout (from the built `RegEx` tool) into the structure I need.
+
+Now to add a value preview to this tool need one additional `JsEvent` call. This one is to the `GetInputData` event. This returns a object containing an array of values and a list of field:
+
+```javascript
+Alteryx.JsEvent(JSON.stringify({
+      Event: 'GetInputData',
+      callback: 'console.log',
+      anchorIndex: 0,
+      connectionName: '', // Connection Name
+      numRecs: 1,
+      offset: 0}))
+```
+
+The first time you call this (if the workflow hasn't been run), you get an error:
+
+```javascript
+{errorCode: 1, errorMsg: "Run the workflow to generate preview data."}
+```
+
+After rerunning get a structure like:
+
+```javascript
+{
+    fields: [{
+        strName: "Field",
+        strType: "String",
+        nSize: "5",
+        strSource: "TextInput:",
+        strDescription: ""
+    }, {
+        strName: "Another",
+        strType: "String",
+        nSize: "5",
+        strSource: "TextInput:",
+        strDescription: ""
+    }],
+    numRecs: 1,
+    data: [
+        ["Hello", "World"]
+    ]
+}
+```
+
+Each record is represented as a row in the data property with the fields described in the fields property. Using this it is easy to get a preview value.
+
 ## Adding Previews to Hello from JavaScript ##
+
+## Whats Next ##
+
+Next up - I will take a look at the PlugIn Widgets and create an HTML UI for a Weighted Median macro.
