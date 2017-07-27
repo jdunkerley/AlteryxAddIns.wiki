@@ -1,10 +1,10 @@
 # Beyond Alteryx Macros - JsEvent, Value Previews, and The Formula Tool #
 
-This post continues looking into the UI side of the Alteryx HTML/JS SDK. Specifically, this looks at how to create preview values using some of the method found within the Formula Tool. As with the [last post](Alteryx-JavaScript-SDK), it is based on examining the workings in version 11.0 but I believe nothing has changed in 11.3.
+This post continues looking into the UI side of the Alteryx HTML/JS SDK. Specifically, this looks at how to create preview values using some of the methods found within the Formula Tool. As with the [last post](Alteryx-JavaScript-SDK), it is based on examining the workings in version 11.0 but I believe nothing has changed in 11.3.
 
-Like most of the JS SDK, none of this is documented yet and is all subject to change. I expect a lot of it is fairly fixed but as before - use at your own risk! As stated in the last post, most of this comes from digging around within the source that was included in 11.0.
+Like most of the JS SDK, none of this is documented yet and is all subject to change. I expect a lot of it is fairly fixed but as before - use at your own risk!
 
-For the examples, I am often using the `console.log` function. Alteyrx captures these messages and writes them out to the Messages pane.
+For the examples, I am often using the `console.log` function. Alteryx captures these messages and writes them out to the Messages pane.
 
 ## The JsEvent Function ##
 
@@ -14,7 +14,7 @@ The key to all of this is the `JsEvent` function on the `Alteryx` object (define
   export function JsEvent(jsonObject: string): void
 ```
 
-The parameter this function takes is a JSON serialized object. The object must have `Event` property. Its value tells the .Net side of the designer what to do. This call is an asynchronous call. It will immediately return, and upon completion, it will call a function specified in a `callback` property on this object. The other properties of the object depend on the value of `Event`.
+The parameter this function takes is a JSON serialized object. The object must have an `Event` property. Its value tells the .Net side of the designer what to do. This call is an asynchronous call. It will immediately return, and upon completion, it will call a function specified in a `callback` property on this object. The other properties of the object depend on the value of the `Event` property.
 
 As a simple example - the code below will call the Alteryx password encryptor to encrypt `qwerty` and return the result to the console:
 
@@ -26,16 +26,16 @@ Alteryx.JsEvent(JSON.stringify({
 }))
 ```
 
-Below is a non-exhaustive list of events I know of:
+Below is a non-exhaustive list of events (the ones I know of):
 
 - *Encrypt*: Encrypt a password string (`text` property)
 - *Decrypt*: Decrypt an encrypted password string (`text` property)
 - *FileBrowse*: Open a File browser window to get the user to select a file **Note the callback property must be `Callback` for this event**
-- *FolderBrowse*: Open a Folder browse and get the user to select folder *Not sure works yet*
-- *GetInputData*: Get input data from a connection *(covered below)*
+- *FolderBrowse*: Open a Folder browse and get the user to select folder *Not sure this works yet*
+- *GetInputData*: Get the input data from a connection *(covered below)*
 - *GenerateFormulaExpressions*: Gets the functions and operators for expressions *(covered below)*
 - *GetFormulaConstants*: Gets the constants available for expressions *(covered below)*
-- *GetFormulaRecentAndSavedExpressions*: Gets set of recent and saved expression *(covered below)*
+- *GetFormulaRecentAndSavedExpressions*: Gets the set of recent and saved expressions *(covered below)*
 - *SaveFormulaRecentExpression*: Adds a recent expression to the collection *(covered below)*
 - *SaveExpression*: Saves an expression *(covered below)*
 - *DeleteSavedExpression*: Deletes a saved expression *(covered below)*
@@ -186,11 +186,15 @@ The `error.errorMessage` will be displayed to the user in the value preview if i
 
 ## Omnibus Regex ##
 
-So having been through the formula tool, can we use these calls to create our own UIs. As an experiment, I wanted to create an HTML based UI for the RegEx tool. The goals were to have syntax highlighting and a result preview. The current UI for Omnibus Regex looks like:
+So having been through the inner guts and workings of the formula tool, can we use these calls to create our own UIs. As an experiment, I wanted to create an HTML based UI for the RegEx tool. The goals were to have syntax highlighting and a result preview. As with the update that Alteryx did to the Formula tool, I want to use the same C++ class for the exectuion as before. As long as the Xml and the end point match then this will work. I am only looking at the UI and preview side here - the code is all on GitHub if you want to examine the backend parts as well. The current UI for Omnibus Regex looks like:
 
 ![Omnibus Regex UI](assets/formulaTool/omnibus-regex.jpg)
 
-There are a couple of fantastic sites I use to help when writing regular expressions: [Regex101](https://regex101.com/) and [Regexr](http://regexr.com/). Ideally, would be great to have all the functionality of one of these sites. However, as a starting point, I will settle for using CodeMirror and adding syntax highlighting. It is worth noting that the `CodeEditor` widget is so specialized for expression editing, it is worth starting with a vanilla CodeMirror. As we will be using the Alteryx CSS files it will still end up looking correct! For the syntax highlighting I used code by [Douglas Duteil](https://github.com/douglasduteil) creating a [`regex` mode](https://gist.github.com/douglasduteil/5089187) for CodeMirror. In order to use these within an Alteryx tool, it is as simple as downloading the JavaScript and CSS for CodeMirror and this mode and then including in your `head` section:
+There are a couple of fantastic sites I use to help when writing regular expressions: [Regex101](https://regex101.com/) and [Regexr](http://regexr.com/). Ideally, would be great to have all the functionality of one of these sites. However, as a starting point, I will settle for using CodeMirror and adding syntax highlighting.
+
+It is worth noting that the `CodeEditor` widget is so specialized for expression editing, it is much easier starting with the vanilla CodeMirror API. As we will be using the Alteryx CSS files it should still end up looking pretty correct!
+
+For the syntax highlighting I used code by [Douglas Duteil](https://github.com/douglasduteil) creating a [`regex` mode](https://gist.github.com/douglasduteil/5089187) for CodeMirror. In order to use these within an Alteryx tool, it is as simple as downloading the JavaScript and CSS for CodeMirror and this mode and then including in your `head` section:
 
 ```html
     <link rel="stylesheet" href="codemirror.css">
@@ -199,7 +203,7 @@ There are a couple of fantastic sites I use to help when writing regular express
     <script src="codemirror-regex.js"></script>
 ```
 
-For the expression editor, this is just a standard text box hooked into CodeMirror in `regex` mode:
+The expression editor  is just a standard text box hooked into CodeMirror in `regex` mode:
 
 ```javascript
 const codeMirrorEditor = CodeMirror.fromTextArea(document.getElementById('regularExpression'), {
@@ -213,7 +217,7 @@ The change event of the editor is then hooked into an `AlteryxDataItems.SimpleSt
   const regExExpressionItem = manager.GetDataItem('RegExExpressionTemp')
   codeMirrorEditor.getDoc().setValue(regExExpressionItem.value)
   codeMirrorEditor.on('
-    change', 
+    change',
     () => regExExpressionItem.setValue(codeMirrorEditor.getDoc().getValue()))
 ```
 
@@ -278,7 +282,77 @@ After re-running get a structure like:
 }
 ```
 
-Each record is represented as a row in the data property with the fields described in the fields property. Using this it is easy to get a preview value.
+Each record is represented as a row in the data property with the fields described in the fields property. Using this it is easy to get a preview value and display it to the user within a `pre` element. This needs to be refreshed on a change of field in the drop down. Again, this can be hooked up via the `UserDataChanged` event on the DataItem within the `AfterLoad` method. The JsEvent call can also be done here:
+
+```javascript
+  const previewData = {}
+  window.previewCallback = d => {
+    d.fields.forEach((n,i) => previewData[n.strName] = d.data[0][i])
+    getFieldPreview(fieldItem.value)
+  }
+  Alteryx.JsEvent(JSON.stringify({
+      Event: 'GetInputData',
+      callback: 'previewCallback',
+      anchorIndex: 0,
+      connectionName: '',
+      numRecs: 1,
+      offset: 0}))
+
+  const fieldItem = manager.GetDataItem('Field')
+  const getFieldPreview = v => {
+    document.getElementById('preview').textContent = (v ? previewData[v] : ' ')
+  }
+  fieldItem.BindUserDataChanged(getFieldPreview)
+```
+
+*Please note - the current implementation of OmniBus Regex uses a helper module, but the code above reproduces the sequence called.*
+
+![Value Preview](assets/formulaTool/value-preview.jpg)
+
+This add a value preview to the field selector but also want to add a preview to test the regular expression and get the result. My initial version of this used the two callbacks described for formula tool but in the end I found it was easier in this case to reproduce within JavaScript. Each mode needs it's own preview code. The function below shows the current implemntation:
+
+```javascript
+  function reevaluate (fieldName, method, regex, caseInsensitive, replace) {
+    let fail = false
+    const flags = caseInsensitive ? 'gi' : 'g'
+
+    try {
+      if (!previewData || !previewData[fieldName]) {
+        fail = true
+        previewElement.textContent = 'No Preview Data Available. Run the workflow.'
+      } else if (method === 'Match') {
+        previewElement.textContent = new RegExp(regex, flags).test(previewData[fieldName]) + ' '
+      } else if (method === `Replace`) {
+        previewElement.textContent = previewData[fieldName].replace(new RegExp(regex, flags), replace) + ' '
+      } else if (method === 'ParseSimple') {
+        const matches = previewData[fieldName].match(new RegExp(regex, flags))
+        previewElement.textContent = matches.length ? matches.join('\r\n') : 'null'
+      } else if (method === 'ParseSimpleCol') {
+        const matches = previewData[fieldName].match(new RegExp(regex, flags))
+        previewElement.textContent = matches.length ? matches.join('\r\n') : 'null'
+      } else {
+        fail = true
+        previewElement.textContent = `${method} preview not supported yet`
+      }
+    } catch (err) {
+      previewElement.textContent = err.message
+    }
+
+    previewElement.style.color = fail ? '#cc0000' : '#333'
+  }
+```
+
+This needs to be called on the change of any of the configuration parameters, so we end up with a block like:
+
+```javascript
+  methodItem.BindUserDataChanged(methodChanged)
+  caseInsensitiveItem.BindUserDataChanged(callReevaluate)
+  regExExpressionItem.BindDataChanged(callReevaluate)
+  replaceItem.BindUserDataChanged(callReevaluate)
+  rootName.BindUserDataChanged(callReevaluate)
+```
+
+If you want to dig in further to the OmniBus Regex tool, the source code is on [GitHub](https://github.com/jdunkerley/AlteryxAddIns/tree/master/OmnibusRegex) and the YXI install is [here](assets/formulaTool/omnibusregex_1.0.0.yxi).
 
 ## Adding Previews to Hello from JavaScript ##
 
