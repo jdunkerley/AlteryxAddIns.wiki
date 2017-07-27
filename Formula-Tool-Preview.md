@@ -186,7 +186,7 @@ The `error.errorMessage` will be displayed to the user in the value preview if i
 
 ## Omnibus Regex ##
 
-So having been through the inner guts and workings of the formula tool, can we use these calls to create our own UIs. As an experiment, I wanted to create an HTML based UI for the RegEx tool. The goals were to have syntax highlighting and a result preview. As with the update that Alteryx did to the Formula tool, I want to use the same C++ class for the exectuion as before. As long as the Xml and the end point match then this will work. I am only looking at the UI and preview side here - the code is all on GitHub if you want to examine the backend parts as well. The current UI for Omnibus Regex looks like:
+So having been through the inner guts and workings of the formula tool, can we use these calls to create our own UIs. As an experiment, I wanted to create an HTML based UI for the RegEx tool. The goals were to have syntax highlighting and a result preview. As with the update that Alteryx did to the Formula tool, it will use the same C++ class for the exectuion as before. As long as the XML configuration and the end point element match then this will work. In this post, I am only looking at the UI and preview side - the code is all on GitHub if you want to examine the backend parts as well. The current UI for Omnibus Regex looks like:
 
 ![Omnibus Regex UI](assets/formulaTool/omnibus-regex.jpg)
 
