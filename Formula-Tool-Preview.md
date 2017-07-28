@@ -57,7 +57,7 @@ There is a fair amount of functionality going on this small UI. It is a tabular 
 - Column 4: gives a value preview of the expression or if the formula has error the message from the parser
 - Column 5: has a delete button to remove a step
 
-I'm not going to look at how the outer container works; I am only really interested in the functioning of the detail view for a single step of the tool. FWIW, the outer container is an `Accordion` control and can probably be reused if you want. Looking at single step editor, it consists of three rows:
+I'm not going to look at how the outer container works; I am only really interested in the functioning of the detail view for a single step of the tool. FWIW, the outer container is an `Accordion` control and can probably be reused if you want. Looking at the editor for a single step within the UI, it consists of three rows:
 
 - Row 1: Expand / Contract, Field Name, Preview Value, Delete Step
 - Row 2: Tool buttons, Formula editor
@@ -67,7 +67,7 @@ I'm not going to look at how the outer container works; I am only really interes
 
 ![Formula Row 1](assets/formulaTool/formula-row-1.jpg)
 
-This row gives you a top level overview of the step. In previous versions of Alteryx (before 11.0), this would have shown the expression of the formula, but since the introduction of the HTML UI, it now shows a preview of the formula's result.
+This row gives you a top level overview of the step. In previous versions of Alteryx (before 11.0), this would have shown the expression of the formula, but since the introduction of the HTML UI, it now shows a preview of the result.
 
 The first part is an expand/contract control for hiding or showing the rest of the details of this step. Whether expanded or contacted most of this row doesn't change. The only exception is the delete control, which is only visible when the detail is shown.
 
@@ -75,7 +75,7 @@ The second part is a field selector. This doesn't use the `PlugIn-Widget` field 
 
 The next section will hold the value preview of the entered expression. If it is invalid, then it will show the error from the parsing process there. I will describe creating the preview value below.
 
-Finally, there is a delete button - which is only shown if the step's detail is visible.
+Finally, there is a delete button - only shown if the step's detail is visible.
 
 ### Row 2 ###
 
@@ -90,7 +90,7 @@ Looking at the buttons on the left, running from top to bottom they are:
 - Recent and Saved Expressions
 - Save Expression
 
-All four of these are interesting in that they involve callbacks into the C# world to populate (or save) the values. Let's start by looking at the Function List.
+All four of these are interesting in that they involve callbacks into the C# world either to populate or to save the values. Let's start by looking at the Function List.
 
 ![Function List](assets/formulaTool/function-list.jpg)
 
@@ -106,7 +106,7 @@ This event doesn't take any arguments and it will callback to the specified func
 
 ![Column and constant list](assets/formulaTool/existing-columns.jpg)
 
-For the columns and constants, a combination of methods is used. First, the existing columns come from the meta data of the incoming connection. This available by the `manager` object covered in the previous post. If you are on a second or later step then new fields can be added - this is handled within the code itself. Finally, the constants are accessed via a `JsEvent` call on the `GetFormulaConstants` event:
+For the columns and constants, a combination of methods is used. First, the existing columns come from the meta data of the incoming connection. This available by the `manager` object covered in the previous post. If you are on a second or later step then new fields can be added - this is handled by the UI's code itself. Finally, the constants are accessed via a `JsEvent` call on the `GetFormulaConstants` event:
 
 ```javascript
 Alteryx.JsEvent(JSON.stringify({Event: "GetFormulaConstants", callback: "console.log"}))
@@ -134,11 +134,11 @@ While I doubt these particular flows will be useful (unless you want to implemen
 
 ![Formula Row 3](assets/formulaTool/formula-row-3.jpg)
 
-This is a simple field type selector. It is implemented using a `DropDown` plugin widget and a `NumericSpinner` plugin widget. All the enabling and disabling is wired up using React with a lot of bespoke hooks - so unfortunately it is not trivial to reuse.
+This is a simple field type selector. It is implemented using a `DropDown` plugin widget and a `NumericSpinner` plugin widget. All the enabling and disabling is wired up using React with a lot of bespoke hooks - so, unfortunately, it is not trivial to reuse.
 
 ### Expression Editor and Value Preview ###
 
-Now onto the heart of the Formula tool - the expression editor. For a long while, it had been the most requested feature to add IntelliSense and syntax highlighting. This is provided by the features built into CodeMirror with Alteryx having implemented a bespoke mode and linter for it to use. I haven't tried to see if I can get the editor out of the formula tool, but at least, in theory, I would assume it was possible.
+Now onto the heart of the Formula tool - the expression editor. For a long while, it had been the most requested feature to add IntelliSense and syntax highlighting to this tool. Both of these are built into the CodeMirror editor, with Alteryx having implemented a bespoke mode and linter for it to understand the syntax. I haven't tried to see if I can get the editor out of the formula tool, but at least, in theory, I would assume it was possible.
 
 The value preview is the piece I was most interested in understanding as reproducing this in custom tools would be a nice feature. The diagram below shows the call sequence:
 
@@ -160,7 +160,7 @@ Alteryx.JsEvent(JSON.stringify({
 // Results in ["5", "True"]
 ```
 
-This event and callback allow you to hook in and evaluate expressions. If the expression is invalid however it will return `[Null]` you need to use the `TestExpression` event result from the parsing:
+This event and callback allow you to evaluate a set of expressions. If one of them is invalid, it will return `[Null]` as a value, and you will need to use the `TestExpression` event result from the parsing:
 
 ```javascript
 Alteryx.JsEvent(JSON.stringify({
@@ -238,7 +238,7 @@ Each of the modes has its own set of additional inputs. Again these are just plu
   })
 ```
 
-Hooking onto this event and the associated `DataChanged` event is how all of the wirings in OmniBus Regex UI is implemented. Allow of the binding is done within the `AfterLoad` method on the `Alteryx.Gui` object. The `BeforeLoad` object is used to reshape the data items from their native layout (from the built `RegEx` tool) into the structure I need.
+Hooking onto this event and the associated `DataChanged` event is how all of the wirings in OmniBus Regex UI is implemented. All of the binding is done within the `AfterLoad` method on the `Alteryx.Gui` object. The `BeforeLoad` object is used to reshape the data items from their native layout (from the built `RegEx` tool) into the structure I need.
 
 Now to add a value preview to this tool need one additional `JsEvent` call. This one is to the `GetInputData` event. This returns an object containing an array of values and a list of fields:
 
@@ -282,7 +282,7 @@ After re-running get a structure like:
 }
 ```
 
-Each record is represented as a row in the data property with the fields described in the fields property. Using this it is easy to get a preview value and display it to the user within a `pre` element. This needs to be refreshed on a change of field in the drop down. Again, this can be hooked up via the `UserDataChanged` event on the DataItem within the `AfterLoad` method. The JsEvent call can also be done here:
+Each record's values are stored as a row in the data property with the fields described in the fields property. Using this, it is easy to get a preview value and display it to the user within a `pre` element. It needs to be updated on a change of field in the drop down. Again, this can be hooked up via the `UserDataChanged` event on the DataItem within the `AfterLoad` method. The initial JsEvent call to get the data is also done here:
 
 ```javascript
   const previewData = {}
@@ -309,7 +309,7 @@ Each record is represented as a row in the data property with the fields describ
 
 ![Value Preview](assets/formulaTool/value-preview.jpg)
 
-This add a value preview to the field selector but also want to add a preview to test the regular expression and get the result. My initial version of this used the two callbacks described for formula tool but in the end I found it was easier in this case to reproduce within JavaScript. Each mode needs it's own preview code. The function below shows the current implemntation:
+This add a value preview to the field selector but also want to add a result preview to test the regular expression. My initial version of this used the two callbacks described for formula tool, but in the end, I found it was easier, in this case, to reproduce within JavaScript. Each mode needs its own preview code. The function below shows the current implementation:
 
 ```javascript
   function reevaluate (fieldName, method, regex, caseInsensitive, replace) {
@@ -342,7 +342,7 @@ This add a value preview to the field selector but also want to add a preview to
   }
 ```
 
-This needs to be called on the change of any of the configuration parameters, so we end up with a block like:
+On the change of any of the configuration parameters, this method must be rerun, so we end up with a block like:
 
 ```javascript
   methodItem.BindUserDataChanged(methodChanged)
