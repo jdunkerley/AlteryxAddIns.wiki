@@ -1,6 +1,6 @@
 # Beyond Alteryx Macros - JsEvent, Value Previews, and The Formula Tool #
 
-This post continues looking into the UI side of the Alteryx HTML/JS SDK. Specifically, this looks at how to create preview values using some of the methods found in the Formula Tool. As with the [last post](Alteryx-JavaScript-SDK), it is based on examining the workings in version 11.0, but I believe nothing has changed in 11.3.
+This post continues looking into the UI side of the Alteryx HTML/JS SDK. Specifically, this looks at how to create preview values using some of the methods found in the Formula Tool. As with the [last post](Alteryx-JavaScript-SDK), it is based on examining the workings in version 11.0, but I believe nothing has changed in 11.3 and 11.5. It is however based on the v1 API not the new Beta v2 API in 11.5. 
 
 Like most of the JS SDK, none of this is documented yet and is all subject to change. I expect a lot of it is relatively fixed but as before - use at your own risk!
 
@@ -352,10 +352,8 @@ On the change of any of the configuration parameters, this method must be rerun,
   rootName.BindUserDataChanged(callReevaluate)
 ```
 
-If you want to dig in further to the OmniBus Regex tool, the source code is on [GitHub](https://github.com/jdunkerley/AlteryxAddIns/tree/master/OmnibusRegex) and the YXI install is [here](assets/formulaTool/omnibusregex_1.0.0.yxi).
-
-## Adding Previews to Hello from JavaScript ##
+If you want to dig in further to the OmniBus Regex tool, the source code is on [GitHub](https://github.com/jdunkerley/AlteryxAddIns/tree/master/OmnibusRegex) and the YXI installer is [here](assets/formulaTool/omnibusregex_1.0.0.yxi).
 
 ## Whats Next ##
 
-Next up - I will take a look at the PlugIn Widgets and create an HTML UI for a Weighted Median macro.
+Having looked over the options here, the next step is to integrate this into the HelloFromJS tool. In the next post I will expand this tool to allow custom expressions and show a preview. 
