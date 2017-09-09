@@ -54,18 +54,18 @@ To make it a little bit easier to work with the SDK within TypeScript, I have st
 
 The main class to start with is the `Alteryx` class. It is declared in the global space so you can access it as you need to. It has a few properties which tell you about the version of the engine and environment:
 
-[code language="javascript"]
+```javascript
     export const AlteryxVersion: string // 11.0.6.28907
     export const SDKVersion: string // 10.1
     export const Platform: string // x64
     export const LibDir: string // C:\Program Files\Alteryx\bin\RuntimeData/HtmlAssets/Shared/
-[/code]
+```
 
 There is a function on it called `JsEvent`. This function is the magic hook to call back into to C# environment allowing you to do such things as getting values from the data flow, parse and evaluate formulae and so forth. That will be the subject of the next post.
 
 The `Gui` property on the Alteryx object is where we can hook our custom tool into the lifecycle and do things. The class definition I have for it looks like:
 
-[code language="javascript"]
+```javascript
     interface AlteryxGui {
         manager: Manager
         renderer: any
@@ -83,7 +83,7 @@ The `Gui` property on the Alteryx object is where we can hook our custom tool in
         BeforeGetConfiguration?: (json: beforeGetConfiguration) => any
         Annotation?: (manager: Manager) => string
     }
-[/code]
+```
 
 This post will take a look at the `manager` in a moment. I haven't been using the `renderer` property but believe this can be used to help render the UI, something to look at down the road!
 
@@ -99,18 +99,18 @@ The user can then interact with the web page to configure the tool. When they le
 
 Next, it serializes the `manager`'s DataItem values to a single JavaScript object. It then calls `BeforeGetConfiguration` passing the data structure in as `json.configuration` and the annotation as `json.annotation`. This method allows you reshape the configuration object which will be saved into the XML. If you are aiming to match the configuration of an existing tool, this is the place to shuffle properties and shape as needed. For example, Alteryx often serializes boolean values into a 'value' attribute rather than being the InnerText of XML element. The code below shows the changes needed to the object to serialize it this way:
 
-[code language="javascript"]
+```javascript
   json.Configuration.RegExExpression = [{
     '@value': json.Configuration.RegExExpressionTemp
   }]
   delete json.Configuration.RegExExpressionTemp
-[/code]
+```
 
 ## The Manager Class
 
 The Manager class has a couple of important roles. As touched on above, it manages the `DataItems` within the UI, but it also allows you access the metadata of incoming connections. The class looks like:
 
-[code language="javascript"]
+```javascript
     export class Manager {
         constructor(incomingMetaInfo: any, renderer: any)
 
@@ -131,7 +131,7 @@ The Manager class has a couple of important roles. As touched on above, it manag
         macroMode: boolean
         isFirstConfig: boolean
     }
-[/code]
+```
 
 You get the ability to read in your tool's id and name via properties. It also includes an `isFirstConfig` flag allowing you to set up default values more quickly. The functions split into two parts - MetaData and DataItems.
 
@@ -139,7 +139,7 @@ You get the ability to read in your tool's id and name via properties. It also i
 
 The various `GetDataItem` functions allow you to access a `DataItem` representing one or more of the configuration properties. As you would expect, you can also add (`AddDataItem`) and remove (either by item `RemoveDataIem` or by name `RemoveDataItemByDataName`) items as well. This collection of `DataItem`s will be used to form the configuration object and then the XML configuration within the workflow. The structure of a `DataItem` is:
 
-[code language="javascript"]
+```javascript
     export class DataItem {
         constructor(dataname: string, id: string)
 
@@ -159,7 +159,7 @@ The various `GetDataItem` functions allow you to access a `DataItem` representin
         StringToBoolean(input: string): boolean
         BooleanToString(input: boolean): string
     }
-[/code]
+```
 
 The `dataName` and `id` identify the `DataItem`. Both can be used to access the item within the manager. The `id` is used to name the property in the resulting configuration. So far I have found it easiest to have these two names be the same. The `suppressed` property stops the item being written out to the final configuration object.
 
@@ -202,7 +202,7 @@ Looking at the MetaData side, this allows you read in the details of fields comi
 
 The structure that is returned is a `FieldList` (or a `FieldListArray` which is just a collection of `FieldList`s). The `GetField` function allows you to get a `FieldInfo` object representing a single field. There are various `GetFieldList` which will get all or a filtered list (based on the value type) of fields. The code below shows the structure of the `FieldInfo`:
 
-[code language="javascript"]
+```javascript
     export class FieldInfo {
         constructor (_name: string, _type: FieldType, _size: number, _scale: number, _source: string, _desc: string)
         strName: string
@@ -215,7 +215,7 @@ The structure that is returned is a `FieldList` (or a `FieldListArray` which is 
     }
 
     export type FieldType = "Blob" | "Bool" | "Byte" | "Int16" | "Int32" | "Int64" | "FixedDecimal" | "Float" | "Double" | "String" | "WString" | "V_String" | "V_WString" | "Date" | "Time" | "DateTime" | "SpatialObj" | "Unknown"
-[/code]
+```
 
 This class is a pretty exact copy of the structure you get in C++ of C#. The field's type is defined using `strType`, `nSize` and `nScale`. For most of the `FieldType`s the size and scale are not relevant. For string types (`String, V_String, WString, V_WString`) the size is used to determine the maximum size. For `FixedDecimal` then you need to use both `nSize` and `nScale`.
 
@@ -225,12 +225,12 @@ Now, to create a plugin. Alteryx will pick up plugins from the `bin/HtmlPlugins`
 
 ![Command Promp](https://jdunkerley79.files.wordpress.com/2017/07/commandasadmin.jpg)
 
-[code]
+```
 C:\WINDOWS\system32>cd "C:\Program Files\Alteryx\bin\HtmlPlugins"
 
 C:\Program Files\Alteryx\bin\HtmlPlugins>mklink /J HelloFromJS D:\Repos\AlteryxAddIns\HelloFromJS
 Junction created for HelloFromJS <<===>> D:\Repos\AlteryxAddIns\HelloFromJS
-[/code]
+```
 
 One nice benefit of this approach is that as you edit the HTML and JavaScript, Alteryx automatically picks up the new changes as it reads them every time the UI is displayed or the workflow is run. This behavior makes the development cycle massively shorter than with the .Net or C++ SDKs.
 
@@ -238,7 +238,7 @@ One nice benefit of this approach is that as you edit the HTML and JavaScript, A
 
 The first file we need to create in here is the XML configuration file which tells Alteryx how to load the plugin. It needs to be called the same as the folder followed by `Config.xml`. Add the following content:
 
-[code language="xml"]
+```xml
 <?xml version="1.0"?>
 <AlteryxJavaScriptPlugin>
   <EngineSettings EngineDll="HTML" EngineDllEntryPoint="HelloFromJS.html" SDKVersion="10.1"/>
@@ -259,21 +259,21 @@ The first file we need to create in here is the XML configuration file which tel
     </MetaInfo>
   </Properties>
 </AlteryxJavaScriptPlugin>
-[/code]
+```
 
 This configuration file has various parts worth taking a quick look at.
 
 #### Engine Settings
 
-[code language="xml"]
+```xml
   <EngineSettings EngineDll="HTML" EngineDllEntryPoint="HelloFromJS.html" SDKVersion="10.1"/>
-[/code]
+```
 
 This element tells the engine the location and type of the engine plugin it needs to load and the entry point within it to run. In this case, we are going to load an HTML file in the same folder called `HelloFromJS.html`. You can call onto existing C++ based or .Net based plugins as well. The example below if from the formula tool. It uses the `AlteryxFormula` class within the `AlteryxBasePluginsEngine.dll`:
 
-[code language="xml"]
+```xml
   <EngineSettings EngineDll="AlteryxBasePluginsEngine.dll" EngineDllEntryPoint="AlteryxFormula" SDKVersion="10.1" />
-[/code]
+```
 
 This value is copied as is straight into the workflows XML configuration.
 
@@ -303,12 +303,12 @@ You can also add `SearchTags`, which is a comma-separated list of values that wi
 
 You can also add an Example element to provide some help for users to get started. It needs to be added to the `MetaData` section and if present will be shown as a link when the user hovers over the tool:
 
-[code language="xml"]
+```xml
       <Example>
         <Description>Open Example</Description>
         <File>..\..\..\bin\HtmlPlugins\OmniBusRegex\OmniBusRegEx.yxmd</File>
       </Example>
-[/code]
+```
 
 The image below is taken from the OmniBus Regex tool but shows what the output looks like for a fully configured HTML tool:
 
@@ -318,7 +318,7 @@ The image below is taken from the OmniBus Regex tool but shows what the output l
 
 As specified in the `EngineSettings`, the Alteryx Engine will use the HTML engine to run the tool loading `HelloFromJS.html`. It is a relative path to the configuration directory. For this post the code is just provided as is, I will cover the engine and life cycle of a tool in a later post.
 
-[code language="html"]
+```html
 <html>
     <head>
         <script>
@@ -329,11 +329,11 @@ As specified in the `EngineSettings`, the Alteryx Engine will use the HTML engin
     <body>
     </body>
 </html>
-[/code]
+```
 
 This file loads the Alteryx Engine's JavaScript into the window then load the `HelloFromJS.js` file. In my case this is the out of a TypeScript compilation of `HelloFromJS.ts` file:
 
-[code language="javascript"]
+```javascript
 /// <reference path="../AlteryxEngine.d.ts" />
 const globalConfiguration = {
     state: '',
@@ -385,7 +385,7 @@ Alteryx.Plugin.PI_Close = () => {
     }
     Alteryx.Engine.SendMessage.PI_Close()
 }
-[/code]
+```
 
 Again I have a [type definition file](https://github.com/jdunkerley/AlteryxAddIns/blob/master/AlteryxEngine.d.ts) to help when working on the engine side of the SDK.
 
@@ -399,7 +399,7 @@ So at this point, we have a tool configuration and an engine to run it. If you o
 
 To create the UI again we need to create the HTML entry point. Create a new file called `HelloFromJSGui.html` with the following content:
 
-[code language="html"]
+```html
 <!DOCTYPE html>
 <html>
 <head>
@@ -422,11 +422,11 @@ To create the UI again we need to create the HTML entry point. Create a new file
 <body>
 </body>
 </html>
-[/code]
+```
 
 This HTML file will load the required CSS files and JS for the Alteryx PlugIn widgets and frameworks. There is a small correction to the CSS that I found I needed to apply which makes the toggle switches appear on the right-hand side of the UI (as seems to be the norm within the R-based tools). It will load the JavaScript for the UI from `HelloFromJSGui.js`. Again in my case, I am using Typescript, so this is the output of the TypeScript compiler from `HelloFromJSGui.ts`. Before looking at the code, first, need to add a form for the user to manipulate. Add the following to the `body` of the HTML:
 
-[code language="html"]
+```html
     <form>
         <fieldset>
             <legend class='blueTitle'>New Field</legend>
@@ -439,7 +439,7 @@ This HTML file will load the required CSS files and JS for the Alteryx PlugIn wi
             <alteryx-pluginwidget type="TextBox" id="fieldValue" dataName="Value"></alteryx-pluginwidget>
         </fieldset>
     <form>
-[/code]
+```
 
 Now if we access the tool in Alteryx you get the initial UI:
 
@@ -447,7 +447,7 @@ Now if we access the tool in Alteryx you get the initial UI:
 
 Now for the TypeScript code behind:
 
-[code language="javascript"]
+```javascript
 /// <reference path="../AlteryxDesigner.d.ts" />
 
 Alteryx.Gui.BeforeLoad = (manager, dataItems) => {
@@ -482,7 +482,7 @@ Alteryx.Gui.BeforeGetConfiguration = (json) => {
   return json
 }
 
-[/code]
+```
 
 This sample covers the basics of creating a configuration UI. The `BeforeLoad` method will set up default values for `ColumnName` and `Value`. `AfterLoad` is used to validate the entry, warning the user if they haven't entered a column name. The `Annotation` function constructs the default annotation from the manager's values. It uses the standard convention Alteryx use of truncating string after 30 characters. Finally, the `BeforeGetConfiguration` puts in a default column name if the user has deleted it.
 
@@ -500,7 +500,7 @@ The easiest way to package and install an HTML custom tool is via the YXI format
 
 The code below shows the `Config.xml` for the `HelloFromJS` tool created in this post
 
-[code language="xml"]
+```xml
 <?xml version="1.0"?>
 <AlteryxJavaScriptPlugin>
     <Properties>
@@ -514,7 +514,7 @@ The code below shows the `Config.xml` for the `HelloFromJS` tool created in this
         </MetaInfo>
     </Properties>
 </AlteryxJavaScriptPlugin>
-[/code]
+```
 
 It is the information which will be displayed to the users when they install the `yxi` file:
 
@@ -522,7 +522,7 @@ It is the information which will be displayed to the users when they install the
 
 The PowerShell script below will create the YXI from a given folder:
 
-[code language="powershell"]
+```powershell
 param($folder, $version)
 $ErrorActionPreference = "Stop"
 
@@ -571,7 +571,7 @@ if (Test-Path $target) {
 Move-Item "$temp\$name.zip" $target
 Pop-Location
 Remove-Item $temp -Recurse -Force
-[/code]
+```
 
 It is set up to ignore the TypeScript files and other support files needed to make the plugin. It reads a lot from the tools config and makes an assumption that the icon for the tool is named the same as the tool with a png extension. To run you just need to give a path and a version: `.\CreateYXI.ps1 .\HelloFromJS 1.0.0.0`.
 
