@@ -1,6 +1,6 @@
 # Beyond Alteryx Macros - JsEvent, Value Previews, and The Formula Tool #
 
-This post continues looking into the UI side of the Alteryx HTML/JS SDK. Specifically, this looks at how to create preview values using some of the methods found in the Formula Tool. As with the [last post](Alteryx-JavaScript-SDK), it is based on examining the workings in version 11.0, but I believe nothing has changed in 11.3 and 11.5. It is however based on the v1 API not the new Beta v2 API in 11.5. 
+This post continues looking into the UI side of the Alteryx HTML/JS SDK. Specifically, this looks at how to create preview values using some of the methods found in the Formula Tool. As with the [last post](Alteryx-JavaScript-SDK), it is based on examining the workings in version 11.0, but I believe nothing has changed in 11.3 and 11.5. It is however based on the v1 API not the new Beta v2 API in 11.5.
 
 Like most of the JS SDK, none of this is documented yet and is all subject to change. I expect a lot of it is relatively fixed but as before - use at your own risk!
 
@@ -14,7 +14,7 @@ The key to all of this is the `JsEvent` function on the `Alteryx` object (define
   export function JsEvent(jsonObject: string): void
 ```
 
-The parameter this function takes is a JSON serialized object. The object must have an `Event` property. Its value tells the .Net side of the designer what to do. This call is an asynchronous call. It will immediately return, and upon completion, it will call a function specified in a `callback` property on this object. The other properties of the object depend on the value of the `Event` property.
+The parameter this function takes is a JSON serialized object. The object must have an `Event` property. Its value tells the .Net side of the designer what to do. This call is an asynchronous function. It will immediately return, and upon completion, it will call a function specified in a `callback` property on this object. The other properties of the object depend on the value of the `Event` property.
 
 As a simple example - the code below will call the Alteryx password encryptor to encrypt `qwerty` and return the result to the console:
 
@@ -356,4 +356,4 @@ If you want to dig in further to the OmniBus Regex tool, the source code is on [
 
 ## Whats Next ##
 
-Having looked over the options here, the next step is to integrate this into the HelloFromJS tool. In the next post I will expand this tool to allow custom expressions and show a preview. 
+Having looked over the options here, the next step is to integrate this into the HelloFromJS tool. In the next post I will expand this tool to allow custom expressions and show a preview.

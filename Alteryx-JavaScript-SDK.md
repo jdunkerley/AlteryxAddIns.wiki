@@ -180,7 +180,7 @@ There are various specialized versions of the `DataItem` class. The first set ('
 | SimpleDate | Date value stored as a string (in yyyy-MM-dd format by default) *uses [moment.js](https://momentjs.com/) allowing for more formats as input* |
 | SimpleTime | Time value stored as a string (in HH:mm:ss format by default) *uses [moment.js](https://momentjs.com/) allowing for more formats as input* |
 | SimpleDateTime | Time value stored as a string (in yyyy-MM-dd HH:mm:ss format by default) *uses [moment.js](https://momentjs.com/) allowing for more formats as input* |
-| StringSelector | Fixed list of possible string values (adds `StringList` functions to allow setting) | 
+| StringSelector | Fixed list of possible string values (adds `StringList` functions to allow setting) |
 | MultiStringSelector | Fixed list of possible string values but choosing one or more as the value (extends `StringSelector`) |
 | FileBrowseData | Either a file or folder name |
 | FieldSelector | A Field Name from an incoming connection (read via `MetaData` and supporting type filtering, also allows for new fields) |
@@ -188,13 +188,13 @@ There are various specialized versions of the `DataItem` class. The first set ('
 
 There are various other, but these get into more specialized use. Also note, these haven't been added to the typings file yet. I am sure this list will also increase as Alteryx expand the number of JavaScript tools:
 
-* FormulaData: for the Formula tool
-* LayoutData
-* GridData
-* SalesforceGridData
-* SimpleGraph
-* SimpleGraphData
-* SimpleLineGraph
+- FormulaData: for the Formula tool
+- LayoutData
+- GridData
+- SalesforceGridData
+- SimpleGraph
+- SimpleGraphData
+- SimpleLineGraph
 
 ### Meta Data
 
@@ -225,7 +225,7 @@ Now, to create a plugin. Alteryx will pick up plugins from the `bin/HtmlPlugins`
 
 ![Command Promp](https://jdunkerley79.files.wordpress.com/2017/07/commandasadmin.jpg)
 
-```
+```none
 C:\WINDOWS\system32>cd "C:\Program Files\Alteryx\bin\HtmlPlugins"
 
 C:\Program Files\Alteryx\bin\HtmlPlugins>mklink /J HelloFromJS D:\Repos\AlteryxAddIns\HelloFromJS
