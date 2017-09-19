@@ -98,4 +98,42 @@ Finally need to add the scripts to the `packages.json`:
   },
 ```
 
+You can now build the TypeScript by running `yarn run build`.
+
+I also keep the installer and uninstaller scripts, Alteryx Typings files in the top directory. The folder structure ends up looking like:
+
+```none
+├── .vscode
+|   ├── settings.json
+|   ├── tasks.json
+├── HelloFromJS
+|   ├── HelloFromJS.html
+|   ├── HelloFromJS.png
+|   ├── HelloFromJS.ts
+|   ├── HelloFromJSConfig.xml
+|   ├── HelloFromJSGui.html
+|   ├── HelloFromJSGui.ts
+├── Install.bat
+├── InstallerHTML.ps1
+├── Uninstall.bat
+├── UninstallerHTML.ps1
+├── AlteryxDesigner.d.ts
+├── AlteryxEngine.d.ts
+├── tsconfig.json
+├── tslint.json
+├── tsconfig.json
+├── webpack.config.js
+```
+
+All of the files are downloadbable from the [GitHub repository](https://github.com/jdunkerley/AlteryxHelloFromJS).
+
 ## Setting Up And Testing React
+
+Now we have TypeScript set up, next to set up [React](https://facebook.github.io/react/) and [Fixed Data Table](https://facebook.github.io/fixed-data-table/). Run:
+
+```bash
+yarn add react react-dom fixed-data-table
+yarn add -D @types/react @types/react-dom @types/fixed-data-table
+```
+
+This will install all the required packages for working with React in TypeScript. Alteryx themselves use React and Fixed Data Table within their own plugin widget controls. For this UI, I am planning to use a mixture of Alteryx's controls and some bespoke React components.
