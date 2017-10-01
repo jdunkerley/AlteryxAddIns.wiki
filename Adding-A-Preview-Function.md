@@ -137,3 +137,5 @@ yarn add -D @types/react @types/react-dom @types/fixed-data-table
 ```
 
 This will install all the required packages for working with React in TypeScript. Alteryx themselves use React and Fixed Data Table within their own plugin widget controls. For this UI, I am planning to use a mixture of Alteryx's controls and some bespoke React components.
+
+Lets start by adding a simple control to the GUI.
