@@ -8,7 +8,7 @@ Having just attend [Inspire Europe 2017](https://www.alteryx.com/inspire-europe-
 
 The idea of this post is to give a quick overview of all the options and some links to resources to get started. As I write or find more resources I will try to keep this post updated.
 
-### General Getting Started Resources
+## General Getting Started Resources
 
 - **Alteryx API & SDK Readme:** `<AlteryxInstallDirectory>/APIs/readme.pdf` contains a quick introduction to APIs and SDKs
 - Please note that at least as of v11.5, you no longer need a password to access `AlteryxSDK.zip` file.
@@ -17,7 +17,9 @@ The idea of this post is to give a quick overview of all the options and some li
 
 ![SDK and API Universe](assets/alteryxSDKs/sdk-universe.jpg)
 
-From a developer perspective, there are various places you can hook in and use or extend Alteryx. The APIs and CLI allow you use Alteryx outside of the Designer or Server. The SDKs concentrate on expanding the capabilities of Alteryx.
+From a developer perspective, there are various places you can hook in and use or extend Alteryx. The APIs and CLI allow you use Alteryx outside of the Designer or Server. The SDKs concentrate on expanding the capabilities of Alteryx. The C== SDK has been part of Alteryx since the beginning (well version 1.5) and the stability is remarkable. This screenshot is in the sample code in 11.5:
+
+![Alteryx v1.5!](assets/alteryxSDKs/cpp-sdk.jpg)
 
 Alteryx Server has REST APIs allowing for administration and excution of workflows. Two new server products have been added to the Alteryx product line up (Connect and Promote). I can't comment much on these yet but know Promote present REST APIs and expect Connect does as well. For this post I am looking at the capabilities within Designer and the Engine.
 
@@ -52,11 +54,11 @@ Returns: 0 - Success, 1 - Warnings Exist, 2 - Errors Exist
 
 ### API Getting Started Resources
 
-- **Getting Started with the Alteryx APIs:** `<AlteryxInstallDirectory>/APIs/SampleCode/Getting Started with the Alteryx API.pdf`
+- **Getting Started with the Alteryx APIs:** `<AlteryxInstallDirectory>\APIs\SampleCode\Getting Started with the Alteryx API.pdf`
 - **Class Documentation:**
-  - *.Net:* `<AlteryxInstallDirectory>/APIs/AlteryxEngineAPI.chm` contains documentation of all the .Net APIs
-  - *C++:* `<AlteryxInstallDirectory>/APIs/AlteryxSDK.zip/Documentation/AlteryxSDK.chm` within the Alteryx Engine section
-- **.Net Samples**: All within `<AlteryxInstallDirectory>/APIs/SampleCode/`
+  - *.Net:* `<AlteryxInstallDirectory>\APIs\AlteryxEngineAPI.chm` contains documentation of all the .Net APIs
+  - *C++:* `<AlteryxInstallDirectory>\APIs\AlteryxSDK.zip\Documentation\AlteryxSDK.chm` within the Alteryx Engine section
+- **.Net Samples**: All within `<AlteryxInstallDirectory>\APIs\SampleCode\`
   - *AlteryxApiSample:* – Sample project to run an Analytic App, pass in parameters, and consume data
 - **CLI Syntax help:** Run `AlteryxEngineCmd.exe` in the `<AlteryxInstallDirectory>/bin/` with no parameters to display command syntax
 
@@ -73,3 +75,75 @@ The picture below shows the huge range of choice available to you:
 
 ## Custom Functions
 
+These can be writen in either just XML or using C++ and allow you to set of functions available within Alteryx expression engine. **Unlike custom tools, this is not the same API as core team use.** There are also some limitations as to what is possible (e.g. it is not possible to handle Spatial types within the C++ SDK).
+
+Installation is only supported by copying the XML and copied DLL files to the `<AlteryxInstallDirectory>\bin\RuntimeData\FormulaAddIn\` folder. My [Alteryx Abacus](https://github.com/jdunkerley/AlteryxFormulaAddOns/
+) project has some installation scripts which can be used to help with this.
+
+### Custom Functions Resources
+
+- **Documentation:** `<AlteryxInstallDirectory>\APIs\AlteryxSDK.zip\Documentation\AlteryxSDK.chm` within the Custom Formulas section
+- **Sample:** Simple demo of an XML function converting a string to title case `<AlteryxInstallDirectory>\bin\RuntimeData\FormulaAddIn\Sample.xml`. Can be run by calling `SampleFormulaAddInFormula('hello world')`.
+- **Sample C++ Formula AddIn:** `<AlteryxInstallDirectory>\APIs\AlteryxSDK.zip\AlteryxPluginAPI\FormulaAddInSample` contains 3 simple sample C++ functions (Add, Concat, Multiply)
+- **[Starter XML AddIn:](assets/alteryxSDKs/CustomFunctionXML.zip)
+)** Simple demo function and Installer
+- **[Starter C++ AddIn:](assets/alteryxSDKs/CustomFunctionXML.zip)
+- ** Simple C++ based demo function (with Visual Studio 2017 project) and Installer
+- **Beyond Alteryx Macros:** [How To Create An Xml Macro Function](https://jdunkerley.co.uk/2016/08/13/beyond-alteryx-macros-part-2-how-to-create-an-xml-macro-function/1)
+- **Alteryx Abacus Install Scripts**
+  - [Install.bat](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Install.bat): UAC promoter calling `Installer.ps1`
+  - [Installer.ps1](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Installer.ps1): PowerShell based installer for formula DLL and XML files (requires PowerShell v3)
+  - [Install Win7.bat](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Install%20Win7.bat): Batch file handling UAC and installation on Windows 7
+  - [Uninstall.bat](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Uninstall.bat): UAC promoter calling `Uninstaller.ps1`
+  - [Uninstaller.ps1](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Uninstaller.ps1): PowerShell based uninstaller for formula DLL and XML files (requires PowerShell v3)
+  - [Uninstall Win7.bat](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Install%20Win7.bat): Batch file handling UAC and uninstallation on Windows 7
+- **Open Source Projects:**
+  - [Alteryx Abacus](https://github.com/jdunkerley/AlteryxFormulaAddOns/): My function library for Alteryx
+  - [John Schneider's IfNull and CharShift](https://github.com/johnjps111/Alteryx)
+
+## Custom Tools
+
+There is a wide range of choices for developing custom tools for Alteryx. You need to build two parts for a new tool - a configuration GUI and an engine. There is however, no need to do this in the same language. This leads to a spectrum of choices (with built in examples in brackets - based on 11.5):
+
+- Macro ([Data Cleansing tool](https://help.alteryx.com/11.5/index.htm#cshid=DataCleansing.htm))
+- Macro with HTML UI ([Simulation Sampling tool](https://help.alteryx.com/11.5/index.htm#cshid=Sim_Sampling.htm))
+- R based Macro with HTML UI (Predictive/Prescriptive tools e.g. [Linear Regression](https://help.alteryx.com/11.5/index.htm#cshid=lm.htm))
+- HTML UI and Engine ([HTML GUI SDK](https://help.alteryx.com/11.5/index.htm#cshid=HTMLGUISDK.htm))
+- HTML UI and Python Engine ([Python SDK Example](https://help.alteryx.com/11.5/index.htm#cshid=PythonSDKExample.htm))
+- HTML UI and C# Engine (no built in ones I know of)
+- HTML UI and C++ Engine ([Formula tool](https://help.alteryx.com/11.5/index.htm#cshid=Formula.htm))
+- WinForms (C#) UI and C# Engine ([SharePoint List Input tool](https://help.alteryx.com/11.5/index.htm#cshid=SharepointInput.htm))
+- WinForms (C#) UI and C++ Engine (Most tools - e.g. [Filter tool](https://help.alteryx.com/11.5/index.htm#cshid=Filter.htm))
+
+I included Macros in here as they are often the best and easiest way to create new tools. It is always worth considering these before jumping into the SDK. At present (as of version 11.5), the HTML/JavaScript SDK is in Beta and the Python SDK is an Alpha release (and only in the Admin install version).
+
+Installation of custom tools currently varies depending on platform. For macros, it is just a case of copying the yxmc into a specific folder as you choose within your User Settings. You can also just use a macro directly. [Adam Riley](https://community.alteryx.com/t5/user/viewprofilepage/user-id/120) has built an [Analytic App](https://github.com/AdRiley/ChaosReignsWithin-Alteryx-Macros/blob/master/Install.yxwz) for installing his amazing [CReW macros](https://github.com/AdRiley/ChaosReignsWithin-Alteryx-Macros), this can be adjusted fairly easily if you want to distribute macro packs.
+
+If you have an HTML UI with Python, HTML or a Macro for the engine, then these can be packaged as YXI files which when run will install into Alteryx.
+
+![YXI Install Screen](assets/alteryxSDKs/yxi-installer.jpg)
+
+For .Net or C++ based engine tools or WinForm based UIs, you need to add an ini file to load the dll into the `<AlteryxInstallDirectory>\Settings\AdditionalPlugins`. The YXI installers don't currently support these style of tools.
+
+One other aspect to consider is debugging. The older SDKs (C# and C++) have very strong debugging support. If you run Alteryx from within Visual Studio it will automatically run the engine within the same process allowing you to debug the engine side of the tools easily. Likewise it is possible to debug the WinForms code of the UI as easily. The JavaScript UI has the advantage that changes are reflected just by refreshing the configuration panel. I am not aware of any easy way to debug JavaScript or Python based engine tools at present.
+
+### Custom Tool Resources
+
+- **Documentation:**
+  - *.Net:* `<AlteryxInstallDirectory>\APIs\SampleCode\DotNetCustomTools.pdf` contains a slightly dated, but accurate, guide on how to build .Net based tools
+  - *C++:* `<AlteryxInstallDirectory>\APIs\AlteryxSDK.zip\Documentation\AlteryxSDK.chm` within the Custom Tools section
+  - *JS:* [HTML GUI online documentation](https://help.alteryx.com/developer/11.5/index.htm#HTML/Overview.htm) ***under development***
+  - *Python:* [Python SDK online documentation](https://help.alteryx.com/developer/11.5/index.htm#Python/Overview.htm) ***under development***
+- **Sample C++ / WinForms Tools:** Set of sample tools built in C++ with C# WinForms UI
+  - *C++:* `<AlteryxInstallDirectory>\APIs\AlteryxSDK.zip\AlteryxPluginAPI\SDKSampleEngine\SDKSampleEngine.vcxproj` contains the C++ engine code
+  - *C#:* `<AlteryxInstallDirectory>\APIs\AlteryxSDK.zip\AlteryxPluginAPI\SDKSampleGui\SDKSampleGui.csproj` contains the C# WinForms UI code
+  - Tool examples included: CSV input, CSV output, Subtotal, Summary
+- **Sample C# Engine and UI Tools:** Set of sample tools built in C# for both UI and Engine
+  - *C#:* `<AlteryxInstallDirectory>\APIs\SampleCode\CustomDotNetTools\CustomDotNetTools.sln`
+  - Tool examples included: XML input, XML output, XML transform
+- **Inspiring Ingenuity (Ned's Blog):** [New in 10.1 - HTML SDK](https://inspiringingenuity.net/2015/12/03/htmlsdk/)
+  - *JS:* [JS Eval Source Code](https://github.com/AlteryxNed/Alteryx_HTML_JS_Tools)
+- **Engine Works Blog:** [The JavaScript Tool](https://community.alteryx.com/t5/Engine-Works-Blog/The-JavaScript-Tool/ba-p/70892)
+  - *JS:* [JavaScript Tool Source Code](https://github.com/AlteryxLabs/JavaScript)
+- **Engine Works Blog:** [The JavaScript Tool Part II - The GUI Edition](https://community.alteryx.com/t5/Engine-Works-Blog/The-JavaScript-Tool-Part-II-The-GUI-Edition/ba-p/70902)
+- 
