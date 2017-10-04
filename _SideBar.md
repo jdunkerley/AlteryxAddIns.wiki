@@ -2,6 +2,7 @@
 
 - [[Installation|Installation]]
 - [[Release Notes|Release-Notes]]
+- [[The Alteryx SDK Landscape|The-Alteryx-SDK-Landscape]]
 
 **Developing Functions**
 
