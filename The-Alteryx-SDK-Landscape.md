@@ -86,8 +86,7 @@ Installation is only supported by copying the XML and copied DLL files to the `<
 - **Sample C++ Formula AddIn:** `<AlteryxInstallDirectory>\APIs\AlteryxSDK.zip\AlteryxPluginAPI\FormulaAddInSample` contains 3 simple sample C++ functions (Add, Concat, Multiply)
 - **[Starter XML AddIn:](assets/alteryxSDKs/CustomFunctionXML.zip)
 )** Simple demo function and Installer
-- **[Starter C++ AddIn:](assets/alteryxSDKs/CustomFunctionXML.zip)
-- ** Simple C++ based demo function (with Visual Studio 2017 project) and Installer
+- **[Starter C++ AddIn:](assets/alteryxSDKs/CustomFunctionXML.zip)** Simple C++ based demo function (with Visual Studio 2017 project) and Installer
 - **Beyond Alteryx Macros:** [How To Create An Xml Macro Function](https://jdunkerley.co.uk/2016/08/13/beyond-alteryx-macros-part-2-how-to-create-an-xml-macro-function/)
 - **Alteryx Abacus Install Scripts**
   - [Install.bat](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Install.bat): UAC promoter calling `Installer.ps1`
