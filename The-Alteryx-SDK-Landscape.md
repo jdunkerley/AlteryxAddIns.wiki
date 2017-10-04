@@ -6,7 +6,7 @@ I started blogging about the Alteryx SDKs about 15 months ago ([Introduction to 
 
 Having just attend [Inspire Europe 2017](https://www.alteryx.com/inspire-europe-2017-tracks) thought it would be a good time to review what the Alteryx developer landscape looks like today. I heard a lot more people talking about the developer tools and I got to meet some other community memeber using them, as well as giving some demoes to a few people. [Tasha Alfano](https://community.alteryx.com/t5/user/viewprofilepage/user-id/3529) is now the product manager of these tools and she gave a talk on Unlocking the Secret of SDKs and APIs at [London](https://www.youtube.com/watch?v=7zODJHcDq9E).
 
-The idea of this post is to give a quick overview of all the options and some links to resources to get started. As I write or find more resources I will try to keep this post updated.
+The idea of this post is to give a quick overview of all the options and some links to resources to get started (to highlight some of the stuff out there!). As I write or find more resources I will try to keep this post updated.
 
 ## General Getting Started Resources
 
@@ -89,7 +89,7 @@ Installation is only supported by copying the XML and copied DLL files to the `<
 )** Simple demo function and Installer
 - **[Starter C++ AddIn:](assets/alteryxSDKs/CustomFunctionXML.zip)
 - ** Simple C++ based demo function (with Visual Studio 2017 project) and Installer
-- **Beyond Alteryx Macros:** [How To Create An Xml Macro Function](https://jdunkerley.co.uk/2016/08/13/beyond-alteryx-macros-part-2-how-to-create-an-xml-macro-function/1)
+- **Beyond Alteryx Macros:** [How To Create An Xml Macro Function](https://jdunkerley.co.uk/2016/08/13/beyond-alteryx-macros-part-2-how-to-create-an-xml-macro-function/)
 - **Alteryx Abacus Install Scripts**
   - [Install.bat](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Install.bat): UAC promoter calling `Installer.ps1`
   - [Installer.ps1](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Installer.ps1): PowerShell based installer for formula DLL and XML files (requires PowerShell v3)
@@ -137,13 +137,34 @@ One other aspect to consider is debugging. The older SDKs (C# and C++) have very
 - **Sample C++ / WinForms Tools:** Set of sample tools built in C++ with C# WinForms UI
   - *C++:* `<AlteryxInstallDirectory>\APIs\AlteryxSDK.zip\AlteryxPluginAPI\SDKSampleEngine\SDKSampleEngine.vcxproj` contains the C++ engine code
   - *C#:* `<AlteryxInstallDirectory>\APIs\AlteryxSDK.zip\AlteryxPluginAPI\SDKSampleGui\SDKSampleGui.csproj` contains the C# WinForms UI code
-  - Tool examples included: CSV input, CSV output, Subtotal, Summary
+  - Tool examples include CSV input, CSV output, Subtotal, Summary
 - **Sample C# Engine and UI Tools:** Set of sample tools built in C# for both UI and Engine
   - *C#:* `<AlteryxInstallDirectory>\APIs\SampleCode\CustomDotNetTools\CustomDotNetTools.sln`
   - Tool examples included: XML input, XML output, XML transform
+- **Sample HTML SDK Tools:** Built in sample tools for the HTML GUI SDK
+  - *JS v2 API:* HTML GUI SDK showing all the controls `<AlteryxInstallDirectory>\bin\HtmlPlugins\HtmlGuiSdk\`. The engine side puts the two inputs (A, B) together and pushes out to. Inputs must be same length
+  - *JS v1 API:* Javascript Plugin Example showing the v1 of the HTML controls `<AlteryxInstallDirectory>\bin\HtmlPlugins\JavascriptPluginExample\`. The engine just passes through the input (config file needs renamed for it to appear in Designer)
+- **Sample Python Tools:** Built in sample tool for the Python SDK
+  - *Python:* Replica of the RecordID tool built in Python `<AlteryxInstallDirectory>\bin\HtmlPlugins\PythonSDKExample\`. ***This is in alpha and only in the admin install of 11.5***
+- **OmniBus Tools:** My set of tools built on top of the OmniBus framework
+  - *C#:* [Source Code](https://github.com/jdunkerley/AlteryxAddIns)
+  - Tool examples include Date Input, Date Parser, String Formatter, Hex Bins, Hashcode Generator, Circuit Breaker, Roslyn Input, Random Number Generator, Number Parser
+- **OmniBus Framework:** My C# Nuget libraries for creating Alteryx tools
+  - [OmniBus Framework](https://www.nuget.org/packages/OmniBus.Framework) - base classes and utilities for building the engine side of C# tools
+  - [OmniBus Framework GUI](https://www.nuget.org/packages/OmniBus.Framework.GUI) - base classes and utilities for building the configuration side of C# tools
+  - [Walkthrough Creating an XML Input tool](https://jdunkerley.co.uk/2017/04/24/how-to-create-a-xml-input-tool-with-alteryx-omnibus/)
+- **[Outlook Tool](https://community.alteryx.com/t5/Engine-Works-Blog/Outlook-Input-tool-Created-with-the-Alteryx-SDK/ba-p/72242):** - C# based tool to connect to Outlook / Exchange Web Services
+  - *C#:* [Source code](https://github.com/rpaugh/Alteryx-Outlook-Tools)
 - **Inspiring Ingenuity (Ned's Blog):** [New in 10.1 - HTML SDK](https://inspiringingenuity.net/2015/12/03/htmlsdk/)
   - *JS:* [JS Eval Source Code](https://github.com/AlteryxNed/Alteryx_HTML_JS_Tools)
 - **Engine Works Blog:** [The JavaScript Tool](https://community.alteryx.com/t5/Engine-Works-Blog/The-JavaScript-Tool/ba-p/70892)
   - *JS:* [JavaScript Tool Source Code](https://github.com/AlteryxLabs/JavaScript)
 - **Engine Works Blog:** [The JavaScript Tool Part II - The GUI Edition](https://community.alteryx.com/t5/Engine-Works-Blog/The-JavaScript-Tool-Part-II-The-GUI-Edition/ba-p/70902)
-- 
+- **[OmniBus Regex](https://jdunkerley.co.uk/2017/03/11/omnibus-regex-html-ui-experiment-in-alteryx/):** An experimental HTML UI for the Regex tool
+  - *JS v1 API:* [Source Code](https://github.com/jdunkerley/AlteryxAddIns/tree/master/OmnibusRegex)
+- **OmniBus Typings Files:** Typings files for working with the JavaScript SDK
+  - *TypeScript v1 API:* [Engine](https://github.com/jdunkerley/AlteryxAddIns/blob/master/AlteryxEngine.d.ts)
+  - *TypeScript v1 API:* [GUI](https://github.com/jdunkerley/AlteryxAddIns/blob/master/AlteryxDesigner.d.ts)
+- **Beyond Alteryx Macros:** [Alteryx’s JavaScript SDK: an unofficial guide](https://jdunkerley.co.uk/2017/07/03/beyond-alteryx-macros-alteryxs-javascript-sdk-an-unofficial-guide/) (with sample Hello from JS tool)
+  - *TypeScript v1 API:* [Source Code](https://github.com/jdunkerley/AlteryxHelloFromJS)
+- **Beyond Alteryx Macros:** [JsEvent, Value Previews, and The Formula Tool](https://jdunkerley.co.uk/2017/09/08/beyond-alteryx-macros-jsevent-value-previews-and-the-formula-tool/)
