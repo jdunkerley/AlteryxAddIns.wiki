@@ -1,6 +1,6 @@
 # Beyond Alteryx Macros - The Alteryx SDK and API Landscape
 
-![All the languages](https://jdunkerley79.files.wordpress.com/2017/10/sdk-logos.jpg)
+![All the languages](assets/alteryxSDKs/sdk-logos.jpg)
 
 I started blogging about the Alteryx SDKs about 15 months ago ([Introduction to the SDK](http://jdunkerley.co.uk/2016/07/29/beyond-alteryx-macros-introduction-to-the-sdk/)) to advertise its existence and show what is possible. At the time I wrote that first post, Alteryx 10.6 was the current version. The HTML/JavaScript SDK had been added in version 10.1 (as announced by [Ned](https://inspiringingenuity.net/2015/12/03/htmlsdk/)).
 
@@ -15,17 +15,17 @@ The idea of this post is to give a quick overview of all the options and some li
 
 ## Alteryx's Various SDKs and APIs
 
-![SDK and API Universe](https://jdunkerley79.files.wordpress.com/2017/10/sdk-universe.jpg)
+![SDK and API Universe](assets/alteryxSDKs/sdk-universe.jpg)
 
 From a developer perspective, there are various places you can hook in and use or extend Alteryx. The APIs and CLI allow you use Alteryx outside of the Designer or Server. The SDKs concentrate on expanding the capabilities of Alteryx. The C++ SDK has been part of Alteryx since the beginning (well version 1.5) and the stability is remarkable. This screenshot is in the sample code in 11.5:
 
-![Alteryx v1.5!](https://jdunkerley79.files.wordpress.com/2017/10/cpp-sdk.jpg)
+![Alteryx v1.5!](assets/alteryxSDKs/cpp-sdk.jpg)
 
 Alteryx Server has REST APIs allowing for administration and execution of workflows. Two new server products have been added to the Alteryx product line up (Connect and Promote). I can't comment much on these yet but know Promote presents REST APIs and I expect Connect does as well. For this post, I am looking at the capabilities of Designer and the Engine.
 
 ## APIs and CLI: Using the Engine Outside Designer
 
-![APIs](https://jdunkerley79.files.wordpress.com/2017/10/engine-apis.jpg)
+![APIs](assets/alteryxSDKs/engine-apis.jpg)
 
 As before, I still haven't done much with the APIs. You will need either a Designer with Desktop Automation license or a Server license to use these. If you don't have either of these, you can 'rent' a server within a cloud VM in either [AWS marketplace](https://aws.amazon.com/marketplace/pp/B06XPT15CX) or [Azure marketplace](https://azuremarketplace.microsoft.com/en-us/marketplace/apps/alteryx.alteryx-server?tab=PlansAndPrice) to try them out.
 
@@ -71,7 +71,7 @@ The SDKs concentrate on expanding Alteryx's functionality. Specifically in two a
 
 The picture below shows the vast range of choice available to you:
 
-![SDK Choices](https://jdunkerley79.files.wordpress.com/2017/10/alteryx-sdks.jpg)
+![SDK Choices](assets/alteryxSDKs/alteryx-sdks.jpg)
 
 ## Custom Functions
 
@@ -84,8 +84,8 @@ Installation is only supported by copying the XML and copied DLL files to the `[
 - **Documentation:** `[AlteryxInstallDirectory]\APIs\AlteryxSDK.zip\Documentation\AlteryxSDK.chm` within the Custom Formulas section
 - **Sample:** Simple demo of an XML function converting a string to title case `[AlteryxInstallDirectory]\bin\RuntimeData\FormulaAddIn\Sample.xml`. Can be run by calling `SampleFormulaAddInFormula('hello world')`.
 - **Sample C++ Formula AddIn:** `[AlteryxInstallDirectory]\APIs\AlteryxSDK.zip\AlteryxPluginAPI\FormulaAddInSample` contains 3 simple sample C++ functions (Add, Concat, Multiply)
-- **[Starter XML AddIn:](https://github.com/jdunkerley/AlteryxAddIns/wiki/assets/alteryxSDKs/CustomFunctionXML.zip)** Simple demo function and Installer
-- **[Starter C++ AddIn:](https://github.com/jdunkerley/AlteryxAddIns/wiki/assets/alteryxSDKs/CustomFunctionCpp.zip)** Simple C++ based demo function (with Visual Studio 2017 project) and Installer
+- **[Starter XML AddIn:](assets/alteryxSDKs/CustomFunctionXML.zip)** Simple demo function and Installer
+- **[Starter C++ AddIn:](assets/alteryxSDKs/CustomFunctionCpp.zip)** Simple C++ based demo function (with Visual Studio 2017 project) and Installer
 - **Beyond Alteryx Macros:** [How To Create An Xml Macro Function](https://jdunkerley.co.uk/2016/08/13/beyond-alteryx-macros-part-2-how-to-create-an-xml-macro-function/)
 - **Alteryx Abacus Install Scripts**
   - [Install.bat](https://github.com/jdunkerley/AlteryxFormulaAddOns/blob/master/Install.bat): UAC promoter calling `Installer.ps1`
@@ -118,7 +118,7 @@ Installation of custom tools currently varies depending on platform. For macros,
 
 If you have an HTML UI with Python, HTML or a Macro for the engine, then these can be packaged as YXI files which when run will install into Alteryx.
 
-![YXI Install Screen](https://jdunkerley79.files.wordpress.com/2017/10/yxi-installer.jpg)
+![YXI Install Screen](assets/alteryxSDKs/yxi-installer.jpg)
 
 For .Net or C++ based engine tools or WinForm based UIs; you need to add an ini file to load the dll into the `[AlteryxInstallDirectory]\Settings\AdditionalPlugins`. The YXI installers don't currently support these style of tools.
 
