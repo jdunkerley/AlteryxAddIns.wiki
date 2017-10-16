@@ -1,6 +1,6 @@
-# Grouped Record ID Tool - Macro Based
+# Grouped Record ID Tool - Macro-Based
 
-This is the first of a set of posts aiming to demonstrate different ways to build the same Custom Tool. The goal is to build a tool which does the same as the RecordID tool but suppports Grouping and Sorting. While this isn't a complicated thing to do within Alteryx it will serve as a good demonstration of the different options for building tools.
+This is the first of a set of posts aiming to demonstrate different ways to build the same Custom Tool. The goal is to build a tool which does the same as the RecordID tool but supports Grouping and Sorting. While this isn't a complicated thing to do within Alteryx it will serve as a good demonstration of the different options for building tools.
 
 This post looks at first creating a workflow to do it, extracting a macro and then creating a JavaScript UI for it.
 
@@ -14,7 +14,7 @@ The goal of the macro is to have all of this functionality:
 
 - Choice of Field Name
 - Choice of Initial Value
-- Choice of Type (Int16, Int32, Int64 and String)
+- Choice of Type (Int16, Int32, Int64, and String)
 - Choice of Position
 
 But also to add:
@@ -50,15 +50,15 @@ Contains HM Land Registry data © Crown copyright and database right 2017. This 
 - *County* (V_String[32])
 - *PPDCategory Type* (String[1])
 
-The goal is to create a *RecordID*, grouped by *County* and the *PostCodeArea* (i.e. resetting as you cross each group) and then sorted by *Price* descending. Fairly straight forward as a specific workflow:
+The goal is to create a *RecordID*, grouped by *County* and the *PostCodeArea* (i.e. resetting as you cross each group) and then sorted by *Price* descending. Fairly straightforward as a specific workflow:
 
 ![Example Workflow](assets/recordIDMacro/example-workflow.jpg)
 
-In this workflow, I include the grouping fields in the Sort as well. This means the sort is performed only once. In Alteryx, anytime there is a grouping an implicit Sort is added to the workflow to do the sorting. As Alteryx attaches meta data it is aware of the way the data is sorted so it is very efficient if grouping matches the sort.
+In this workflow, I include the grouping fields in the Sort as well. This means the sort is performed only once. In Alteryx, anytime there is a grouping an implicit Sort is added to the workflow to do the sorting. As Alteryx attaches metadata it is aware of the way the data is sorted so it is very efficient if grouping matches the sort.
 
-## Premature Optimsation ...
+## Premature Optimisation ...
 
-As an aside - a tale of premature optimisation! As I include a sort before the multi-row formula I wondered if it was possible to remove the grouping to improve performance. First some reference timings:
+As an aside - a tale of premature optimisation! As I include a sort tool before the multi-row formula I wondered if it was possible to remove the grouping to improve performance. First some experimenting with the sorting:
 
 *Sort (Area, County, Price (desc)) matching with the grouping (Area, County):*
 
@@ -126,3 +126,4 @@ IIF(
     PadLeft(TRIM([_CurrentField_]),[#1],'0'),
     [_CurrentField_])
 ```
+
