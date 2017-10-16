@@ -127,3 +127,24 @@ IIF(
     [_CurrentField_])
 ```
 
+At this point the macro covers most of the functionality of the RecordID tool but lacks the initial value. To add this need to add a Numeric Up Down control and then drag the question output (the magnifiying glass) to the question input on on the Multi-Row formula. This makes the value of the control available as a constant in the expression ([#1]). The new formula becomes:
+
+```none
+IIF(ISNULL([Row-1:__RecordID__]),[#1],[Row-1:__RecordID__]+1)
+```
+
+Next to add the grouping. The List Box control allows for you to connect the input and select a set of fields from it. TO do this connect the question of the Macro Input to the List Box and then it should set itself up. Unfortunately to control the grouping we need to do a little more work. Looking at the XML in the sample workflow shows what the configuration needes to look like:
+
+```xml
+  <GroupByFields>
+    <Field field="PostCodeArea" />
+    <Field field="County" />
+  </GroupByFields>
+```
+
+We can do this within an Action tool. In the List Box tool switch it to `Generate Custom List`. Next drag the output from the List Box to the Action input of the Multi-Row formula tool. This will automatically create an Action tool. To configure the Action tool choose the action `Update Raw XML with Formula` and select the `GroupByFields` node in the XML element to update tree view. The formula is a little fiddly:
+
+```none
+```
+
+This takes the custom list and converts it to XML. Finally, select U
