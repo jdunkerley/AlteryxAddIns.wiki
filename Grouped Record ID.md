@@ -4,6 +4,8 @@ This is the first of a set of posts aiming to demonstrate different ways to buil
 
 This post looks at first creating a workflow to do it, extracting a macro and then creating a JavaScript UI for it.
 
+All the code and processed data for this post is on GitHub at [https://github.com/jdunkerley/AlteryxRecordID](https://github.com/jdunkerley/AlteryxRecordID).
+
 ## Requirements
 
 The RecordID UI looks like:
@@ -118,13 +120,13 @@ There is quite a lot going on in here:
 - The Multi-Field tool creates a new field with the RecordID called `__RecordID__`.
 - The Detour tool is used to move the new field to the beginning or to the end.
 - The two Select tools are used to rename the fields and set the type of the new fields.
-- Finally a Multi-Field tool is used to pad the value if a `String` or `WString` is the requested format. This works by looking at the type then trimming and padding as needed:
+- Finally a Multi-Field tool is used to pad the value if a `String` or `WString` is the requested format. The formula is updated by an action tool with the following expression:
 
 ```none
 IIF(
-    [_CurrentFieldType_] = "String" OR [_CurrentFieldType_] = "WString",
-    PadLeft(TRIM([_CurrentField_]),[#1],'0'),
-    [_CurrentField_])
+    [#1] IN ("String", "WString"),
+    "PadLeft(TRIM([_CurrentField_]),[#1],'0')",
+    "[_CurrentField_]")
 ```
 
 At this point the macro covers most of the functionality of the RecordID tool but lacks the initial value. To add this need to add a Numeric Up Down control and then drag the question output (the magnifiying glass) to the question input on on the Multi-Row formula. This makes the value of the control available as a constant in the expression ([#1]). The new formula becomes:
@@ -206,3 +208,74 @@ IIF(
 It's not perfect but I think it should work as long as the field name doesn't contain single quotes. The final macro looks like:
 
 ![Final Macro](assets/recordIDMacro/final-macro.jpg)
+
+The final steps are to add the metadata, image and check the UI layout. The screenshot below show the configuration and layout I used:
+
+![Meta Data and UI](assets/recordIDMacro/metadata-ui.jpg)
+
+### Testing the macro
+
+Having built the macro, I wanted some tests for it. First, I tested on a small set of data testing a few variations. The table below shows my small test set:
+
+|Parent|Key|Value|
+|---|---|---|
+|AB|A|2|
+|AB|A|1|
+|AB|B|5|
+|CD|C|6|
+|CD|C|4|
+|CD|C|2|
+|CD|D|9|
+|CD|D|7|
+|CD|D|5|
+|CD|D|3|
+|CD|D|1|
+
+I wanted to test just creating a record id, creating a grouped record id (by Parent and Key) and creating a grouped and sorted id (group by Parent, sort by Key Ascending, Value Descending). I also wanted to check the different field types were handled successfully. This ended up being 6 cases.
+
+![Result Compare Macro](assets/recordIDMacro/result-compare.png)
+
+In order to make testing a little quicker, I use a macro developed as part of the [OmniBus](https://github.com/jdunkerley/AlteryxAddIns) and [Abacus](https://github.com/jdunkerley/AlteryxFormulaAddOns/) projects. The [ResultCompare](https://github.com/jdunkerley/AlteryxAddIns) macro takes and Expected result and an Actual result. It compares the field names, positions and types. If there are any discrepencies it reports theses as a warning. It then compares all the data in inputs comparing row to row, column by column. The current version is availabe at [https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc).
+
+The final [test workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/Test%20By%20Macro.yxmd) looks:
+
+![Unit Test Workflow](assets/recordIDMacro/test-workflow.jpg)
+
+Finally, I tested with the large data set:
+
+![Example Workflow By Macro](assets/recordIDMacro/example-workflow-by-macro.jpg)
+
+In this case I just compared the resulting RecordID. Clearly, I could have used the Result Compare again but as the data set is large kept it simple and stupid!
+
+### Packaging the Macro
+
+The last part of the plain old macro approach is to package it up as a YXI file. [Peter Gamble-Beresford](https://www.theinformationlab.co.uk/team/#8900) of [the Information Lab](https://www.theinformationlab.co.uk/) did a great post on [how to do this](https://www.theinformationlab.co.uk/2017/10/05/create-share-alteryx-tool-installer-yxi-file/).
+
+I wanted to make it a little more automated so time to turn to PowerShell. Looking inside the XML of the macro all the details we need are inside:
+
+```XML
+<?xml version="1.0"?>
+<AlteryxDocument yxmdVer="11.3">
+  <Properties>
+    ...
+    <MetaInfo>
+      <NameIsFileName value="False" />
+      <Name>Grouped RecordID</Name>
+      <Description>Macro creating a RecordID with Grouping and Sorting.</Description>
+      <RootToolName />
+      <ToolVersion>1.0</ToolVersion>
+      <ToolInDb value="False" />
+      <CategoryName>Preparation</CategoryName>
+      <SearchTags>unique, identifier, data,preparation category, recordid, order, arrange, group</SearchTags>
+      <Author>James Dunkerley</Author>
+      <Company />
+      <Copyright>Copyright (c) 2017 James Dunkerley (MIT license)</Copyright>
+      <DescriptionLink actual="https://github.com/jdunkerley/AlteryxAddIns/wiki/Grouped-Record-ID" displayed="https://github.com/jdunkerley/AlteryxAddIns/wiki/Grouped-Record-ID" />
+      <Example>
+        <Description />
+        <File />
+      </Example>
+    </MetaInfo
+    ...
+  </Properties>
+```
