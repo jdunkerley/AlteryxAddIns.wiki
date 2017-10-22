@@ -105,7 +105,7 @@ The odd thing here was this resulted in a much slower result than the original c
  Browse (5)             Profile Time: 227.68ms, 3.85%
 ```
 
-I guess that Alteryx parallelizes the processing of groups across multiple threads allowing for quicker total execution than the expression above which is forced into single threaded evaluation across the whole dataset.
+I guess that Alteryx parallelizes the processing of groups across multiple threads allowing for quicker net execution than the expression above which is forced into single threaded evaluation across the whole dataset.
 
 Anyway back to the main point of this post.
 
