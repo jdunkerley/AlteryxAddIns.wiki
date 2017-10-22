@@ -1,8 +1,10 @@
 # Grouped Record ID Tool - Macro-Based
 
-This post is the first of a new series aiming to demonstrate different ways to build the same Custom Tool. The goal is to create a tool which does the same as the RecordID tool but supports Grouping and Sorting. While this isn't a complicated thing to do within Alteryx, it will serve as a reasonable demonstration of the different options for building tools.
+This post is the first of a set of posts aiming to demonstrate different ways to build the same Custom Tool. The goal is to create a tool which does the same as the RecordID tool but supports Grouping and Sorting. While this isn't a complicated thing to do within Alteryx, it will serve as a reasonable demonstration of the different options for building tools.
 
-This post looks at first creating a workflow to do it, extracting a macro and then adding a JavaScript UI for it.
+This post looks at first creating a workflow to do it, extracting a macro and then creating a JavaScript UI for it.
+
+All the code and processed data for this post is on GitHub at [https://github.com/jdunkerley/AlteryxRecordID](https://github.com/jdunkerley/AlteryxRecordID).
 
 ## Requirements
 
@@ -20,7 +22,7 @@ The goal of the macro is to have all of this functionality:
 But also to add:
 
 - Grouping Columns (the count restarts every time you change grouping)
-- Sorting Columns (columns the data is sorted by within thw groups)
+- Sorting Columns (columns the data is sorted by within the groups)
 
 ## Initial Test Workflow and Data
 
@@ -84,7 +86,7 @@ If we make the sort not include the grouping fields, the process is then conside
  Browse (5)             Profile Time: 391.12ms, 6.16%
 ```
 
-Even a slight mismatch (e.g., County - descending) in the sort tool forces Alteryx to do a sort with impact on the performance. 
+Even a slight mismatch (e.g., County - descending) in the sort tool forces Alteryx to do a sort with impact on the performance.
 
 Next, I wondered, if we can take this even further. If we do the sort explicitly then we can remove the grouping from the Multi-Row and adjust the formula to look for a break in a group:
 
@@ -103,9 +105,9 @@ The odd thing here was this resulted in a much slower result than the original c
  Browse (5)             Profile Time: 227.68ms, 3.85%
 ```
 
-I guess that Alteryx parallelizes the processing of groups across multiple threads allowing for quicker net execution than the expression above which is forced into single threaded evaluation across the whole dataset.
+I guess that Alteryx parallelizes the processing of groups across multiple threads allowing for quicker total execution than the expression above which is forced into single threaded evaluation across the whole dataset.
 
-Anyway back to the main point of this post... 
+Anyway back to the main point of this post.
 
 ## Creating the Macro
 
@@ -118,22 +120,22 @@ There is quite a lot going on in here:
 - The Multi-Field tool creates a new field with the RecordID called `__RecordID__`.
 - The Detour tool is used to move the new field to the beginning or the end.
 - The two Select tools are used to rename the fields and set the type of the new fields.
-- Finally, a Multi-Field tool is used to pad the value if a `String` or `WString` is the requested format. This works by looking at the type then trimming and padding as needed:
+- Finally, a Multi-Field tool is used to pad the value if a `String` or `WString` is the requested format. The formula is updated by an action tool with the following expression:
 
 ```none
 IIF(
-    [_CurrentFieldType_] = "String" OR [_CurrentFieldType_] = "WString",
-    PadLeft(TRIM([_CurrentField_]),[#1],'0'),
-    [_CurrentField_])
+    [#1] IN ("String", "WString"),
+    "PadLeft(TRIM([_CurrentField_]),[#1],'0')",
+    "[_CurrentField_]")
 ```
 
-At this point the macro covers most of the functionality of the RecordID tool but lacks the initial value. To add this need to add a Numeric Up Down control and then drag the question output (the magnifiying glass) to the question input on on the Multi-Row formula. This makes the value of the control available as a constant in the expression ([#1]). The new formula becomes:
+At this point, the macro covers most of the functionality of the RecordID tool but lacks the initial value. To add this need to add a Numeric Up-Down control and then drag the question output (the magnifiying glass) to the question input on the Multi-Row formula. This makes the value of the control available as a constant in the expression ([#1]). The new formula becomes:
 
 ```none
 IIF(ISNULL([Row-1:__RecordID__]),[#1],[Row-1:__RecordID__]+1)
 ```
 
-Next to add the grouping. The List Box control allows for you to connect the input and select a set of fields from it. TO do this connect the question of the Macro Input to the List Box and then it should set itself up. Unfortunately to control the grouping we need to do a little more work. Looking at the XML in the sample workflow shows what the configuration needes to look like:
+Next to add the grouping. The List Box control allows for you to connect the input and select a set of fields from it. To do this connect the question of the Macro Input to the List Box, and then it should set itself up. Unfortunately to control the grouping we need to do a little more work. Looking at the XML in the sample workflow shows what the configuration needs to look like:
 
 ```xml
   <GroupByFields>
@@ -142,9 +144,138 @@ Next to add the grouping. The List Box control allows for you to connect the inp
   </GroupByFields>
 ```
 
-We can do this within an Action tool. In the List Box tool switch it to `Generate Custom List`. Next drag the output from the List Box to the Action input of the Multi-Row formula tool. This will automatically create an Action tool. To configure the Action tool choose the action `Update Raw XML with Formula` and select the `GroupByFields` node in the XML element to update tree view. The formula is a little fiddly:
+We can do this within an Action tool. In the List Box tool switch it to `Generate Custom List`. Next, drag the output from the List Box to the Action input of the Multi-Row formula tool. This will automatically create an Action tool. To configure the Action tool choose the action `Update Raw XML with Formula` and select the `GroupByFields` node in the XML element to update tree view. The formula is a little fiddly:
 
 ```none
+IIF(
+    IsEmpty([#1]) OR [#1]='""',
+    "<GroupByFields />",
+    '<GroupByFields><Field field=' + Replace([#1], '","', '"/><Field field="') + '/></GroupByFields>')
 ```
 
-This takes the custom list and converts it to XML. Finally, select U
+This takes the custom list and converts it to XML. It checks for the list being empty. Oddly in my testing, Alteryx passes a string of `""` rather than an empty or `NULL` string. I found it easier to target the Outer XML and include the `GroupByFields` but I think it would work just as well if targetting the inner XML.
+
+A brief aside on testing these expressions. It's not easy! The Debug view doesn't show the column names in the List Box so you can't pick and choose. The best way I have found is to add a Message tool to your macro and make the Action tool update this and build the expression up piece by piece. Ned added a Message function to the function library in version 11.5 which is fantastic, but the message written out during the Action evaluation does not appear to be captured.
+
+Next, we need to add a Sort tool to the Macro. Unlike the Multi-Row tool, we need to have a sort applied for the tool to be correctly configured. To work around this, I added a formula tool to create a `__placeholder__` column equal to a boolean of true. The Sort can then default on this. Finally, a Select tool is used to remove the extra column.
+
+![Place Holder Column](assets/recordIDMacro/placeholder.jpg)
+
+Looking at the XML of the Sort tool:
+
+```xml
+  <SortInfo locale="0">
+    <Field field="__PlaceHolder__" order="Ascending" />
+  </SortInfo>
+```
+
+Let's start by adding in the Grouping Fields. This is similar to adding the grouping to the Multi-Row tool. The only difference is I chose to replace Inner XML rather than the Outer XML as there must always be a sorted field.
+
+```none
+IIF(
+    IsEmpty([#1]) OR [#1]='""',
+    '<Field field="__PlaceHolder__" order="Ascending" />',
+    '<Field field=' + Replace([#1], '","', '" order="Ascending" /><Field field="') + ' order="Ascending" />')
+```
+
+Next, we need to add sorting. The first part is the same as grouping fields. Ideally, I don't want to be able to sort by a grouped field, but the built-in UI won't let me build that so will live without. Also I can't control the order with the List Box. Add a List Box and connect it up to the Action already linked to the Sort tool. This will come in as Input 2. The formula needs some tweaking:
+
+```none
+IIF(
+    (IsEmpty([#1]) OR [#1]='""') AND (IsEmpty([#2]) OR [#1]='""'),
+    '<Field field="__PlaceHolder__" order="Ascending" />',
+    IIF(IsEmpty([#1]) OR [#1]='""', "", '<Field field=' + Replace([#1], '","', '" order="Ascending" /><Field field="') + ' order="Ascending" />') +
+    IIF(IsEmpty([#2]) OR [#2]='""', "", '<Field field=' + Replace([#2], '","', '" order="Ascending" /><Field field="') + ' order="Ascending" />')
+)
+```
+
+Finally, I want to be able to choose some fields to be descending. While not the perfect UI I again choose to use a List Box. This time the goal is to construct a regular expression we can use to update the Ascending to Descending. To help with this I chose to make the List Box use a | separator. The expression becomes:
+
+```none
+IIF(
+    (IsEmpty([#1]) OR [#1]='""') AND (IsEmpty([#2]) OR [#2]='""'),
+    '<Field field="__PlaceHolder__" order="Ascending" />',
+    IIF(IsEmpty([#1]) OR [#1]='""', "", '<Field field=' + Replace([#1], '","', '" order="Ascending" /><Field field="') + ' order="Ascending" />') +
+    IIF(
+        IsEmpty([#2]) OR [#2]='""',
+        "",
+        REGEX_Replace(
+            '<Field field=' + Replace([#2], '","', '" order="Ascending" /><Field field="') + ' order="Ascending" />',
+            '<Field field=(' + [#3] + ') order="Ascending" />',
+            '<Field field=$1 order="Descending" />')))
+```
+
+It's not perfect, but I think it should work as long as the field name doesn't contain single quotes. The final macro looks like:
+
+![Final Macro](assets/recordIDMacro/final-macro.jpg)
+
+The final steps are to add the metadata, image and check the UI layout. The screenshot below show the configuration and layout I used:
+
+![Meta Data and UI](assets/recordIDMacro/metadata-ui.jpg)
+
+### Testing the macro
+
+Having built the macro, I wanted some tests for it. First, I tested on a small set of data testing a few variations. The table below shows my small test set:
+
+|Parent|Key|Value|
+|---|---|---|
+|AB|A|2|
+|AB|A|1|
+|AB|B|5|
+|CD|C|6|
+|CD|C|4|
+|CD|C|2|
+|CD|D|9|
+|CD|D|7|
+|CD|D|5|
+|CD|D|3|
+|CD|D|1|
+
+I wanted to test just creating a record id, creating a grouped record id (by Parent and Key) and creating a grouped and sorted id (group by Parent, sort by Key Ascending, Value Descending). I also wanted to check the different field types were handled successfully. This ended up being 6 cases.
+
+![Result Compare Macro](assets/recordIDMacro/result-compare.png)
+
+In order to make testing a little quicker, I use a macro developed as part of the [OmniBus](https://github.com/jdunkerley/AlteryxAddIns) and [Abacus](https://github.com/jdunkerley/AlteryxFormulaAddOns/) projects. The [ResultCompare](https://github.com/jdunkerley/AlteryxAddIns) macro takes and Expected result and an Actual result. It compares the field names, positions and types. If there are any discrepencies it reports theses as a warning. It then compares all the data in inputs comparing row to row, column by column. The current version is availabe at [https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc).
+
+The final [test workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/Test%20By%20Macro.yxmd) looks:
+
+![Unit Test Workflow](assets/recordIDMacro/test-workflow.jpg)
+
+Finally, I tested with the large data set:
+
+![Example Workflow By Macro](assets/recordIDMacro/example-workflow-by-macro.jpg)
+
+In this case I just compared the resulting RecordID. Clearly, I could have used the Result Compare again but as the data set is large kept it simple and stupid!
+
+### Packaging the Macro
+
+The last part of the plain old macro approach is to package it up as a YXI file. [Peter Gamble-Beresford](https://www.theinformationlab.co.uk/team/#8900) of [the Information Lab](https://www.theinformationlab.co.uk/) did a great post on [how to do this](https://www.theinformationlab.co.uk/2017/10/05/create-share-alteryx-tool-installer-yxi-file/).
+
+I wanted to make it a little more automated so time to turn to PowerShell. Looking inside the XML of the macro all the details we need are inside:
+
+```XML
+<?xml version="1.0"?>
+<AlteryxDocument yxmdVer="11.3">
+  <Properties>
+    ...
+    <MetaInfo>
+      <NameIsFileName value="False" />
+      <Name>Grouped RecordID</Name>
+      <Description>Macro creating a RecordID with Grouping and Sorting.</Description>
+      <RootToolName />
+      <ToolVersion>1.0</ToolVersion>
+      <ToolInDb value="False" />
+      <CategoryName>Preparation</CategoryName>
+      <SearchTags>unique, identifier, data,preparation category, recordid, order, arrange, group</SearchTags>
+      <Author>James Dunkerley</Author>
+      <Company />
+      <Copyright>Copyright (c) 2017 James Dunkerley (MIT license)</Copyright>
+      <DescriptionLink actual="https://github.com/jdunkerley/AlteryxAddIns/wiki/Grouped-Record-ID" displayed="https://github.com/jdunkerley/AlteryxAddIns/wiki/Grouped-Record-ID" />
+      <Example>
+        <Description />
+        <File />
+      </Example>
+    </MetaInfo
+    ...
+  </Properties>
+```
