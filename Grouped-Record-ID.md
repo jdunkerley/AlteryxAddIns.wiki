@@ -160,7 +160,7 @@ IIF(
     '<GroupByFields><Field field=' + Replace([#1], '","', '"/><Field field="') + '/></GroupByFields>')
 ```
 
-This takes the custom list and converts it to XML. It checks for the list being empty. Oddly in my testing, Alteryx passes a string of `""` rather than an empty or `NULL` string. I found it easier to target the Outer XML and include the `GroupByFields` but I think it would work just as well if targetting the inner XML.
+This takes the custom list and converts it to XML. It checks for the list being empty. Oddly in my testing, Alteryx passes a string of `""` rather than an empty or `NULL` string. I found it easier to target the Outer XML and include the `GroupByFields`, but I think it would work just as well if targetting the inner XML.
 
 A brief aside on testing these expressions. It's not easy! The Debug view doesn't show the column names in the List Box so you can't pick and choose. The best way I have found is to add a Message tool to your macro and make the Action tool update this and build the expression up piece by piece. Ned added a Message function to the function library in version 11.5 which is fantastic, but the message written out during the Action evaluation does not appear to be captured.
 
@@ -196,7 +196,7 @@ IIF(
 )
 ```
 
-Finally, I want to be able to choose some fields to be descending. While not the perfect UI I again choose to use a List Box. This time the goal is to construct a regular expression we can use to update the Ascending to Descending. To help with this I chose to make the List Box use a | separator. The expression becomes:
+Finally, I want to be able to choose some fields to be descending. While not the perfect UI I again decided to use a List Box. This time the goal is to construct a regular expression we can use to update the Ascending to Descending. To help with this, I chose to make the List Box use a | separator. The expression becomes:
 
 ```none
 IIF(
@@ -242,7 +242,7 @@ I wanted to test just creating a record id, creating a grouped record id (by Par
 
 ![Result Compare Macro](assets/recordIDMacro/result-compare.png)
 
-In order to make testing a little quicker, I use a macro developed as part of the [OmniBus](https://github.com/jdunkerley/AlteryxAddIns) and [Abacus](https://github.com/jdunkerley/AlteryxFormulaAddOns/) projects. The [ResultCompare](https://github.com/jdunkerley/AlteryxAddIns) macro takes and Expected result and an Actual result. It compares the field names, positions, and types. If there are any discrepancies it reports theses as a warning. It then compares all the data in inputs comparing row to row, column by column. The current version is available at [https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc).
+To make testing a little quicker, I use a macro developed as part of the [OmniBus](https://github.com/jdunkerley/AlteryxAddIns) and [Abacus](https://github.com/jdunkerley/AlteryxFormulaAddOns/) projects. The [ResultCompare](https://github.com/jdunkerley/AlteryxAddIns) macro takes and Expected dataset and an Actual result as inputs. It compares the field names, positions, and types. If there are any discrepancies, it reports these as a warning. It then examines all the data in inputs comparing row to row, column by column. The current version is available at [https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc).
 
 The final [test workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/Test%20By%20Macro.yxmd) looks:
 
@@ -252,7 +252,7 @@ Finally, I tested with the large data set:
 
 ![Example Workflow By Macro](assets/recordIDMacro/example-workflow-by-macro.jpg)
 
-In this case, I just compared the resulting RecordID. Clearly, I could have used the Result Compare again but as the data set is large kept it simple and stupid!
+In this case, I just compared the resulting RecordID. I could have used the Result Compare again but as the data set is large kept it simple and stupid!
 
 ### Packaging the Macro
 
@@ -313,9 +313,9 @@ It's a fairly straightforward process using PowerShell to convert this into a YX
 ```
 
 2. Extract the macro image file, decode the Base64 into a PNG file and save as `logo.png`.
-3. Move any used Macro into a subfolder and reference. This is a recursive process so it will walk down layer after layer. 
+3. Move any used Macro into a subfolder and reference. This is a recursive process so that it will walk down layer after layer. 
 
-Currently, the script only embeds contained macros. I am planning to embed data files as well but haven't added that yet. I also experimented with embedding an example into the Macro. While you can add entries into the XML for this by hand (and the createYXI will embed the file), as of 11.5 the path needs to be inside the `Examples` folder of Alteryx install directory so I haven't taken this any further.
+Currently, the script only embeds contained macros. I am planning to deal with data files as well but haven't added that yet. I also experimented with including an example workflow into the Macro. While you can add entries into the XML for this by hand (and the createYXI will include the file), as of 11.5 the path needs to be inside the `Examples` folder of Alteryx install directory, so I haven't taken this any further.
 
 The current version of the PowerShell script can be downloaded from [GitHub](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroYXI.ps1).
 
@@ -328,14 +328,14 @@ The final packaged macro file structure looks like (rename the yxi to zip to vie
 └── logo.png
 ````
 
-In order to make it quicker to run I also added a batch file which calls the create script:
+To make it quicker to run I also added a batch file which calls the create script:
 
 ```batch
 pushd %~dp0
 PowerShell -C "../Scripts/CreateMacroYXI.ps1 ./GroupedRecordID.yxmc"
 ```
 
-Running the YXI pop's up the installer and then adds the tool to the Preparation category:
+Running the YXI pop's up to the installer and then adds the tool to the Preparation category:
 
 ![YXI Splash Screen](assets/recordIDMacro/yxi-screen.jpg)
 
@@ -362,4 +362,4 @@ While not a perfect UI the macro will do everything I want. It works on the larg
 
 ### What's Next
 
-So now we have a simple macro, in the next post I will add a JavaScript UI to replace the current UI.
+So now we have a simple macro, in the next post, I will add a JavaScript UI to replace the current UI.
