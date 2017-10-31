@@ -321,12 +321,12 @@ The current version of the PowerShell script can be downloaded from [GitHub](htt
 
 The final packaged macro file structure looks like (rename the yxi to zip to view inside):
 
-```
+```none
 ├── GroupedRecordID
 │   └── GroupedRecordID.yxmc
 ├── Config.xml
 └── logo.png
-````
+```
 
 To make it quicker to run I also added a batch file which calls the create script:
 
@@ -343,6 +343,8 @@ Running the YXI pop's up to the installer and then adds the tool to the Preparat
 
 If you wish to publish this to the [Alteryx Gallery](http://gallery.alteryx.com), Peter's post has a clear set of steps of how to do this.
 
+The completed YXI file can be downloaded from [GitHub](https://github.com/jdunkerley/AlteryxRecordID/releases/download/Macro/GroupedRecordID.yxi).
+
 ## Summary
 
 While not a perfect UI the macro will do everything I want. It works on the large scale and is simple to distribute as a YXI file. 
@@ -355,6 +357,7 @@ While not a perfect UI the macro will do everything I want. It works on the larg
 - [Macro](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/GroupedRecordID.yxmc)
 - [Macro Test Workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/Test%20By%20Macro.yxmd)
 - [Macro Sample Workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/Example%20Workflow%20By%20Macro.yxmd)
+- [YXI File](https://github.com/jdunkerley/AlteryxRecordID/releases/download/Macro/GroupedRecordID.yxi)
 - [CreateYXI script](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroYXI.ps1)
 - [Git Hub Repository](https://github.com/jdunkerley/AlteryxRecordID)
 - [Source Code as of this Post](https://github.com/jdunkerley/AlteryxRecordID/archive/Macro.zip)
