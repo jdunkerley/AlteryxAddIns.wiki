@@ -9,9 +9,9 @@ This post is the first of a set of posts aiming to demonstrate different ways to
 - C# Custom Tool with same JavaScript UI
 - C++ Custom Tool with same JavaScript UI
 
-This first post looks at creating a workflow as a test case. Then creating a macro to do it more generally and then finally packaging this macro as a YXI file.
+This first post looks at creating a workflow as a test case. And then creating a macro to do it more generally and then finally packaging this macro as a YXI file.
 
-All the code and processed data for this post is on GitHub at [https://github.com/jdunkerley/AlteryxRecordID](https://github.com/jdunkerley/AlteryxRecordID).
+All the code and the processed data for this post is on GitHub at [https://github.com/jdunkerley/AlteryxRecordID](https://github.com/jdunkerley/AlteryxRecordID).
 
 ## Requirements
 
@@ -136,7 +136,7 @@ IIF(
     "[_CurrentField_]")
 ```
 
-At this point, the macro covers most of the functionality of the RecordID tool but lacks the initial value. To add this need to add a Numeric Up-Down control and then drag the question output (the magnifiying glass) to the question input on the Multi-Row formula. This makes the value of the control available as a constant in the expression ([#1]). The new formula becomes:
+At this point, the macro covers most of the functionality of the RecordID tool but lacks the initial value. To add this need to add a Numeric Up-Down control and then drag the question output (the magnifying glass) to the question input on the Multi-Row formula. This makes the value of the control available as a constant in the expression ([#1]). The new formula becomes:
 
 ```none
 IIF(ISNULL([Row-1:__RecordID__]),[#1],[Row-1:__RecordID__]+1)
@@ -185,7 +185,7 @@ IIF(
     '<Field field=' + Replace([#1], '","', '" order="Ascending" /><Field field="') + ' order="Ascending" />')
 ```
 
-Next, we need to add sorting. The first part is the same as grouping fields. Ideally, I don't want to be able to sort by a grouped field, but the built-in UI won't let me build that so will live without. Also I can't control the order with the List Box. Add a List Box and connect it up to the Action already linked to the Sort tool. This will come in as Input 2. The formula needs some tweaking:
+Next, we need to add sorting. The first part is the same as grouping fields. Ideally, I don't want to be able to sort by a grouped field, but the built-in UI won't let me build that so will live without. Also, I can't control the order with the List Box. Add a List Box and connect it up to the Action already linked to the Sort tool. This will come in as Input 2. The formula needs some tweaking:
 
 ```none
 IIF(
@@ -216,7 +216,7 @@ It's not perfect, but I think it should work as long as the field name doesn't c
 
 ![Final Macro](assets/recordIDMacro/final-macro.jpg)
 
-The final steps are to add the metadata, image and check the UI layout. The screenshot below show the configuration and layout I used:
+The final steps are to add the metadata, image and check the UI layout. The screenshot below shows the configuration and layout I used:
 
 ![Meta Data and UI](assets/recordIDMacro/metadata-ui.jpg)
 
@@ -242,7 +242,7 @@ I wanted to test just creating a record id, creating a grouped record id (by Par
 
 ![Result Compare Macro](assets/recordIDMacro/result-compare.png)
 
-In order to make testing a little quicker, I use a macro developed as part of the [OmniBus](https://github.com/jdunkerley/AlteryxAddIns) and [Abacus](https://github.com/jdunkerley/AlteryxFormulaAddOns/) projects. The [ResultCompare](https://github.com/jdunkerley/AlteryxAddIns) macro takes and Expected result and an Actual result. It compares the field names, positions and types. If there are any discrepencies it reports theses as a warning. It then compares all the data in inputs comparing row to row, column by column. The current version is availabe at [https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc).
+In order to make testing a little quicker, I use a macro developed as part of the [OmniBus](https://github.com/jdunkerley/AlteryxAddIns) and [Abacus](https://github.com/jdunkerley/AlteryxFormulaAddOns/) projects. The [ResultCompare](https://github.com/jdunkerley/AlteryxAddIns) macro takes and Expected result and an Actual result. It compares the field names, positions, and types. If there are any discrepancies it reports theses as a warning. It then compares all the data in inputs comparing row to row, column by column. The current version is available at [https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Test%20Workflows/ResultCompare.yxmc).
 
 The final [test workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/Test%20By%20Macro.yxmd) looks:
 
@@ -252,7 +252,7 @@ Finally, I tested with the large data set:
 
 ![Example Workflow By Macro](assets/recordIDMacro/example-workflow-by-macro.jpg)
 
-In this case I just compared the resulting RecordID. Clearly, I could have used the Result Compare again but as the data set is large kept it simple and stupid!
+In this case, I just compared the resulting RecordID. Clearly, I could have used the Result Compare again but as the data set is large kept it simple and stupid!
 
 ### Packaging the Macro
 
@@ -292,9 +292,9 @@ I wanted to make it a little more automated so time to turn to PowerShell. Looki
   </Properties>
 ```
 
-It's a fairly straight forward process using PowerShell to convert this into a YXI file. I created a script which does the following:
+It's a fairly straightforward process using PowerShell to convert this into a YXI file. I created a script which does the following:
 
-1. Create the `Config.xml` file holding the XML metdata. The result looks like:
+1. Create the `Config.xml` file holding the XML metadata. The result looks like:
 
 ```xml
 <?xml version="1.0"?>
@@ -312,14 +312,14 @@ It's a fairly straight forward process using PowerShell to convert this into a Y
 </AlteryxJavaScriptPlugin>
 ```
 
-2. Extract the macro image file, decode the Base64 into a PNG file adn save as `logo.png`.
+2. Extract the macro image file, decode the Base64 into a PNG file and save as `logo.png`.
 3. Move any used Macro into a subfolder and reference. This is a recursive process so it will walk down layer after layer. 
 
-Currently, the script only embeddeds contained macros. I am planning to embedded data files as well but haven't added that yet. I also experimented with embedding an example into the Macro. While you can add entries into the XML for this by hand (and the createYXI will embed the file), as of 11.5 the path needs to be inside the `Examples` folder of Alteryx install directory so I haven't taken this any further.
+Currently, the script only embeds contained macros. I am planning to embed data files as well but haven't added that yet. I also experimented with embedding an example into the Macro. While you can add entries into the XML for this by hand (and the createYXI will embed the file), as of 11.5 the path needs to be inside the `Examples` folder of Alteryx install directory so I haven't taken this any further.
 
 The current version of the PowerShell script can be downloaded from [GitHub](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroYXI.ps1).
 
-The final packagd macro file structure looks like (rename the yxi to zip to view inside):
+The final packaged macro file structure looks like (rename the yxi to zip to view inside):
 
 ```
 ├── GroupedRecordID
@@ -334,3 +334,32 @@ In order to make it quicker to run I also added a batch file which calls the cre
 pushd %~dp0
 PowerShell -C "../Scripts/CreateMacroYXI.ps1 ./GroupedRecordID.yxmc"
 ```
+
+Running the YXI pop's up the installer and then adds the tool to the Preparation category:
+
+![YXI Splash Screen](assets/recordIDMacro/yxi-screen.jpg)
+
+![Installed Tool](assets/recordIDMacro/installed-tool.jpg)
+
+If you wish to publish this to the [Alteryx Gallery](http://gallery.alteryx.com), Peter's post has a clear set of steps of how to do this.
+
+## Summary
+
+While not a perfect UI the macro will do everything I want. It works on the large scale and is simple to distribute as a YXI file. 
+
+### Resources
+
+**To download files from GitHub right click on the Raw link and choose `Save Link As ...`
+
+- [Sample Workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Example%20Workflow.yxmd)
+- [Macro](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/GroupedRecordID.yxmc)
+- [Macro Test Workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/Test%20By%20Macro.yxmd)
+- [Macro Sample Workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Macro/Example%20Workflow%20By%20Macro.yxmd)
+- [CreateYXI script](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroYXI.ps1)
+- [Git Hub Repository](https://github.com/jdunkerley/AlteryxRecordID)
+- [Source Code as of this Post](https://github.com/jdunkerley/AlteryxRecordID/archive/Macro.zip)
+- [Peter's YXI Post](https://www.theinformationlab.co.uk/2017/10/05/create-share-alteryx-tool-installer-yxi-file/)
+
+### What's Next
+
+So now we have a simple macro, in the next post I will add a JavaScript UI to replace the current UI.
