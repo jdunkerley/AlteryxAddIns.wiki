@@ -1,8 +1,15 @@
 # Grouped Record ID Tool - Macro-Based
 
-This post is the first of a set of posts aiming to demonstrate different ways to build the same Custom Tool. The goal is to create a tool which does the same as the RecordID tool but supports Grouping and Sorting. While this isn't a complicated thing to do within Alteryx, it will serve as a reasonable demonstration of the different options for building tools.
+This post is the first of a set of posts aiming to demonstrate different ways to build the same Custom Tool. The goal is to create a tool which does the same as the RecordID tool but supports Grouping and Sorting. While this isn't a complicated thing to do within Alteryx, it will serve as a reasonable demonstration of the different options for building tools. The plan is to cover:
 
-This post looks at first creating a workflow to do it, extracting a macro and then creating a JavaScript UI for it.
+- Standard Macro with Interface tools packaged as YXI
+- Standard Macro with JavaScript UI
+- HTML / JavaScript Tool
+- Python Tool with JavaScript UI
+- C# Custom Tool with same JavaScript UI
+- C++ Custom Tool with same JavaScript UI
+
+This first post looks at creating a workflow as a test case. Then creating a macro to do it more generally and then finally packaging this macro as a YXI file.
 
 All the code and processed data for this post is on GitHub at [https://github.com/jdunkerley/AlteryxRecordID](https://github.com/jdunkerley/AlteryxRecordID).
 
@@ -275,7 +282,55 @@ I wanted to make it a little more automated so time to turn to PowerShell. Looki
         <Description />
         <File />
       </Example>
-    </MetaInfo
+    </MetaInfo>
     ...
+    <RunTimeProperties>
+      ...
+      <MacroImage><!-- Base64 Encoded PNG Image File //--></MacroImage>
+      ...
+    </RunTimeProperties>
   </Properties>
+```
+
+It's a fairly straight forward process using PowerShell to convert this into a YXI file. I created a script which does the following:
+
+1. Create the `Config.xml` file holding the XML metdata. The result looks like:
+
+```xml
+<?xml version="1.0"?>
+<AlteryxJavaScriptPlugin>
+    <Properties>
+        <MetaInfo>
+            <Name>GroupedRecordID</Name>
+            <Author>James Dunkerley</Author>
+            <Description>Macro creating a RecordID with Grouping and Sorting.</Description>
+            <CategoryName>Preparation</CategoryName>
+            <ToolVersion>1.0</ToolVersion>
+           <Icon>logo.png</Icon>
+        </MetaInfo>
+    </Properties>
+</AlteryxJavaScriptPlugin>
+```
+
+2. Extract the macro image file, decode the Base64 into a PNG file adn save as `logo.png`.
+3. Move any used Macro into a subfolder and reference. This is a recursive process so it will walk down layer after layer. 
+
+Currently, the script only embeddeds contained macros. I am planning to embedded data files as well but haven't added that yet. I also experimented with embedding an example into the Macro. While you can add entries into the XML for this by hand (and the createYXI will embed the file), as of 11.5 the path needs to be inside the `Examples` folder of Alteryx install directory so I haven't taken this any further.
+
+The current version of the PowerShell script can be downloaded from [GitHub](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroYXI.ps1).
+
+The final packagd macro file structure looks like (rename the yxi to zip to view inside):
+
+```
+├── GroupedRecordID
+│   └── GroupedRecordID.yxmc
+├── Config.xml
+└── logo.png
+````
+
+In order to make it quicker to run I also added a batch file which calls the create script:
+
+```batch
+pushd %~dp0
+PowerShell -C "../Scripts/CreateMacroYXI.ps1 ./GroupedRecordID.yxmc"
 ```
