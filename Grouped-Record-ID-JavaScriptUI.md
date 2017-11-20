@@ -1,0 +1,253 @@
+# Grouped Record ID Tool - Macro-Based with JavaScript UI
+
+In the last post in this series, we created a Standard Alteryx Macro which creates a grouped record id. The goal of this post is to replace the interface with a JavaScript SDK based UI. We will cover creating the tool stucture, creating the UI and packaging it all up as a YXI.
+
+## Preparing the Macro
+
+Before we start building the JS UI, let's take a look at the XML configuration of the macro as it stands:
+
+```xml
+<Configuration>
+  <Value name="Text Box (14)">RowID</Value>
+  <Value name="Check Box (12)">True</Value>
+  <Value name="Drop Down (17)">Int16</Value>
+  <Value name="Numeric Up Down (20)">5</Value>
+  <Value name="Numeric Up Down (26)">1</Value>
+  <Value name="List Box (27)">""</Value>
+  <Value name="List Box (33)">""</Value>
+  <Value name="List Box (34)">""</Value>
+</Configuration>
+```
+
+While this was fine when I was building the macro (as I just drag lines), my programmer hat hates these names so we need to do some tweaks to the Macro. If you go to the annotation tab within the configuration panel for the interface tools you will find a name entry:
+
+![Annotation Tab](assets/recordIDMacroJSUI/listbox-annotation.jpg)
+
+The easiest way to fix the issue is to edit them in here. However, I'm lazy ... so here's how I did it.
+
+- Open the folder containing the macro in Visual Studio Code
+- Open the macro in the text editor
+- Find the questions section (The VS Code XML TreeView is great):
+
+```xml
+          <Questions>
+            <Question>
+              <Type>TextBox</Type>
+              <Description>Field Name</Description>
+              <Name>Text Box (14)</Name>
+              <ToolId value="14" />
+              <Default>RecordID</Default>
+              <Password value="False" />
+              <Multiline value="False" />
+              <Hidden value="False" />
+            </Question>
+```
+
+- Next build up a table of what we want to change:
+
+|Old Name|New Name|
+|---|---|
+|Text Box (14)|FieldName|
+|Check Box (12)|LastColumn|
+|Drop Down (17)|FieldType|
+|Numeric Up Down (20)|StringSize|
+|Numeric Up Down (26)|StartingValue|
+|List Box (27)|GroupingFields|
+|List Box (33)|SortingFields|
+|List Box (34)|DescendingFields|
+
+- Now we can use the global search and replace and let VS Code do all the work:
+
+![Search and Replace](assets/recordIDMacroJSUI/global-replace.jpg)
+
+- Finally, repackage and retest!
+
+## Creating the JS Tool
+
+Before we can go much further we need to create a JS tool structure needed:
+
+- *Config file*: Meta data for the tool (describes input, output, category)
+- *Tool image file*: Image for ribbon
+- *Macro stucture*
+- *GUI HTML file*
+- *GUI JavaScript file*
+- *Installer Script*
+
+Fortunately for the first three items, this is pretty similar to the same problem as packaging a macro in a yxi. A few small adjustments to the `createMacroYXI.ps1` to get started:
+
+- Don't compress the output 
+- Create a tool folder called `<MacroName>JS` (chosen so not to clash with macro)
+- Place the macro in a subfolder called `Supporting_Macros` within the tool folder
+- Write the base64 image to `logo.png` within the tool folder
+- Create an XML configuration file called `<MacroName>JS` within the tool folder
+
+Some changes to the structure of the configuration are needed from the YXI script. 
+
+- Need to add an `EngineSettings` entry.  Note the entry point is from one directory above the configuration file. Something like: 
+
+```xml
+    <EngineSettings EngineDLL="Macro" EngineDLLEntryPoint="GroupedRecordIDJS/Supporting_Macros/GroupedRecordID.yxmc" SDKVersion="10.1"/>
+```
+
+- Need to add a `GuiSettings` entry. This tells Alteryx where the logo and the entry point for the tool is. The output looks like:
+
+```xml
+    <GuiSettings Html="GroupedRecordIDGUI.html" Icon="logo.png" SDKVersion="10.1">
+    </GuiSettings>
+```
+
+- The properties section doesn't need changing
+
+The final alteration is to add the input and outputs to the `GuiSettings` entry. There are three types to deal with: Macro Input, Macro Output and Control Parameter Inputs (for Batch Macros). For Macro Inputs the details we need look like:
+
+```xml
+    <Node ToolID="3">
+      <GuiSettings Plugin="AlteryxBasePluginsGui.MacroInput.MacroInput">
+        <Position x="78" y="282" />
+      </GuiSettings>
+      <Properties>
+        <Configuration>
+          <UseFileInput value="False" />
+          <Name>Input</Name>
+          <Abbrev>W</Abbrev>
+          <ShowFieldMap value="False" />
+          <Optional value="False" />
+```
+
+This needs to be translated into:
+
+```xml
+    <InputConnections>
+      <Connection Name="Input" AllowMultiple="False" Optional="False" Type="Connection" Label="W"/>
+    </InputConnections>
+```
+
+A small block of PowerShell takes care of this in the create script:
+
+```powershell
+    $macroInputs =$xmlDoc.AlteryxDocument.Nodes.SelectNodes("Node[GuiSettings/@Plugin='AlteryxBasePluginsGui.MacroInput.MacroInput']")
+    if ($macroInputs.Count -ne 0) {
+        Add-Content $config -Value '        <InputConnections>'
+        foreach ($macroInput in $macroInputs) {
+            $iname = $macroInput.Properties.Configuration.Name
+            $optional = $macroInput.Properties.Configuration.Optional.value
+            $abbrev = $macroInput.Properties.Configuration.Abbrev
+            if ($abbrev -ne "") {""
+                $abbrev = " Label=""$abbrev"""
+            }
+            Add-Content $config -Value "            <Connections Name=""$iname"" AllowMultiple=""False"" Optional=""$optional"" Type=""Connection""$abbrev/>"
+        }
+        Add-Content $config -Value '        </InputConnections>'
+    }
+```
+
+A similar block converts the outputs as well. There is a little special handling is needed for a batch macro inside the script as well.
+
+The new config file looks like:
+
+```xml
+<?xml version="1.0"?>
+<AlteryxJavaScriptPlugin>
+    <EngineSettings EngineDLL="Macro" EngineDLLEntryPoint="GroupedRecordIDJS/Supporting_Macros/GroupedRecordID.yxmc" SDKVersion="10.1"/>
+    <GuiSettings Html="GroupedRecordIDGUI.html" Icon="logo.png" SDKVersion="10.1">
+        <InputConnections>
+            <Connections Name="Input" AllowMultiple="False" Optional="False" Type="Connection"/>
+        </InputConnections>
+        <OutputConnections>
+            <Connections Name="Output7" AllowMultiple="False" Optional="" Type="Connection"/>
+        </OutputConnections>
+    </GuiSettings>
+    <Properties>
+        <MetaInfo>
+            <Name>GroupedRecordIDJS</Name>
+            <Author>James Dunkerley</Author>
+            <Description>Macro creating a RecordID with Grouping and Sorting.</Description>
+            <CategoryName>Preparation</CategoryName>
+            <ToolVersion>1.0</ToolVersion>
+           <Icon>logo.png</Icon>
+        </MetaInfo>
+    </Properties>
+</AlteryxJavaScriptPlugin>
+```
+
+### Placeholder HTML and JS Files
+
+To create an HTML UI for the tool, first we need an entry HTML file called `<ToolName>GUI.html`. The following content will set up an empty page linked to a JavaScript file called `<ToolName>GUI.js`:
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>[ToolName]</title>
+    <script type="text/javascript">
+        document.write(`<link rel="import" href="${window.Alteryx.LibDir}2/lib/includes.html">`)
+    </script>
+</head>
+<body>
+	<form>
+	</form>
+    <script type="text/javascript" src="[ToolName]GUI.js"></script>
+</body>
+</html>
+```
+
+For the JavaScript, the following is a good starting point (it does nothing but [puts places holders ready to go):
+
+```javascript
+/**
+ * Specify actions that will take place before the tool's configuration is loaded into the manager.
+ * @param manager The data manager.
+ * @param AlteryxDataItems The data items in use on this page.
+ * @param json Configuration
+ */
+Alteryx.GUI.BeforeLoad = (manager, dataItems, json) => {
+}
+
+/**
+ * Specify actions that will take place before the tool's configuration is loaded into the manager.
+ * @param manager The data manager.
+ * @param AlteryxDataItems The data items in use on this page.
+ */
+Alteryx.GUI.AfterLoad = (manager, AlteryxDataItems) => {
+}
+
+/**
+ * Reformat the JSON to the style we need
+ * @param json Configuration
+ */
+Alteryx.GUI.BeforeGetConfiguration: (json) =>  {
+    return json
+}
+
+/**
+ * Set the tool's default annotation on the canvas.
+ * @param manager The data manager.
+ * @returns {string}
+ */
+Alteryx.GUI.Annotation = (manager) => ""
+```
+
+### Installer (and Uninstaller)
+
+The final piece of the set up puzzle is setting up an install script (to make it easy to develop). The idea of this installer is to create a Junction point within the Alteryx HTML Plugins folder to the JS file. The create JS tool script will grab the newest version of the Powershell scripts within the [Alteryx Omnibus](https://github.com/jdunkerley/AlteryxAddIns). There is both and [Installer](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/InstallerHTML.ps1) and [Uninstaller](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/UninstallerHTML.ps1). In addition for simplicity it will create a couple batch files which call this with the correct argument for the tool.
+
+### Final Folder Structure
+
+At this point, we now have a complete (albeit with a blank UI) HTML/JS Custom tool. The folder structure for the Grouped Record ID tool looks like:
+
+```none
+├── GroupedRecordIDJS
+│   └── Supporting_Macros
+│   │   └── GroupedRecordID.yxmc
+│   ├── GroupedRecordIDJSGUI.html
+│   ├── GroupedRecordIDJSGUI.js
+│   ├── GroupedRecordIDJSConfig.js
+|   └── logo.png
+├── Install.bat
+├── Install.ps1
+├── Uninstall.bat
+└── Uninstaller.psi
+```
+
+## Creating The HTML UI
