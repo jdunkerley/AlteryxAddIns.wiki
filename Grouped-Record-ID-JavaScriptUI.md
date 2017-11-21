@@ -1,6 +1,6 @@
 # Grouped Record ID Tool - Macro-Based with JavaScript UI
 
-In the last post in this series, we created a Standard Alteryx Macro which creates a grouped record id. The goal of this post is to replace the interface with a JavaScript SDK based UI. We will cover creating the tool stucture, creating the UI and packaging it all up as a YXI.
+In the last post in this series, we created a standard Alteryx Macro which creates a grouped record id field. The goal of this post is to replace the interface with a JavaScript SDK based UI. We will cover creating the tool structure, creating the UI and packaging it all up as a YXI.
 
 ## Preparing the Macro
 
@@ -68,7 +68,7 @@ The only disadvantage to this approach is that while the interface tool is corre
 
 ![Old Tool Name](assets/recordIDMacroJSUI/old-tool-name.jpg)
 
-In order to fix this you need to correct the `Name` element in the `Annotation` element for each tool. For example change:
+In order to fix this, you need to correct the `Name` element in the `Annotation` element for each tool. For example change:
 
 ```xml
     <Node ToolID="14">
@@ -110,14 +110,14 @@ to
 
 Before we can go much further we need to create a JS tool structure needed:
 
-- *Config file*: Meta data for the tool (describes input, output, category)
+- *Config file*: Metadata for the tool (describes input, output, category)
 - *Tool image file*: Image for ribbon
-- *Macro stucture*
+- *Macro structure*
 - *GUI HTML file*
 - *GUI JavaScript file*
 - *Installer Script*
 
-Fortunately for the first three items, this is pretty similar to the same problem as packaging a macro in a yxi. A few small adjustments to the `createMacroYXI.ps1` to get started:
+Fortunately for the first three items, this is pretty similar to the same problem as packaging a macro in a `yxi` file. A few small adjustments to the `createMacroYXI.ps1` to get started:
 
 - Don't compress the output 
 - Create a tool folder called `<MacroName>JS` (chosen so not to clash with macro)
@@ -127,7 +127,7 @@ Fortunately for the first three items, this is pretty similar to the same proble
 
 Some changes to the structure of the configuration are needed from the YXI script. 
 
-- Need to add an `EngineSettings` entry.  Note the entry point is from one directory above the configuration file. Something like: 
+- Need to add an `EngineSettings` entry.  ***Note the entry point is from one directory up from the configuration file.*** Something like: 
 
 ```xml
     <EngineSettings EngineDLL="Macro" EngineDLLEntryPoint="GroupedRecordIDJS/Supporting_Macros/GroupedRecordID.yxmc" SDKVersion="10.1"/>
@@ -142,7 +142,7 @@ Some changes to the structure of the configuration are needed from the YXI scrip
 
 - The properties section doesn't need changing
 
-The final alteration is to add the input and outputs to the `GuiSettings` entry. There are three types to deal with: Macro Input, Macro Output and Control Parameter Inputs (for Batch Macros). For Macro Inputs the details we need look like:
+The final alteration is to add the input and outputs to the `GuiSettings` entry. There are three types to deal with: Macro Input, Macro Output and Control Parameter Inputs (for Batch Macros). For Macro Inputs, the details we need can be found in the MacroInput tools configuration which looks like:
 
 ```xml
     <Node ToolID="3">
@@ -236,7 +236,7 @@ To create an HTML UI for the tool, first we need an entry HTML file called `<Too
 </html>
 ```
 
-For the JavaScript, the following is a good starting point (it does nothing but puts placeholders in ready to be filled in and used):
+For the JavaScript file, the following is a good starting point (it does nothing but puts placeholders in ready to be filled in and used):
 
 ```javascript
 /**
@@ -274,7 +274,7 @@ Alteryx.Gui.Annotation = (manager) => ''
 
 ### Installer (and Uninstaller)
 
-The final piece of the set up puzzle is setting up an install script (to make it easy to develop). The idea of this installer is to create a Junction point within the Alteryx HTML Plugins folder to the JS file. The create JS tool script will grab the newest version of the Powershell scripts within the [Alteryx Omnibus](https://github.com/jdunkerley/AlteryxAddIns). There is both and [Installer](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/InstallerHTML.ps1) and [Uninstaller](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/UninstallerHTML.ps1). In addition for simplicity it will create a couple batch files which call this with the correct argument for the tool.
+The final piece of the setup puzzle is to set up an install script (to make it easy to develop). The idea of this installer is to create a Junction point within the Alteryx HTML Plugins folder to the JS file. The create JS tool script will grab the newest version of the Powershell scripts within the [Alteryx Omnibus](https://github.com/jdunkerley/AlteryxAddIns). There is both and [Installer](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/InstallerHTML.ps1) and [Uninstaller](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/UninstallerHTML.ps1). In addition it will create a couple batch files which call this with the correct argument for the tool.
 
 ### Final Folder Structure
 
@@ -293,6 +293,8 @@ At this point, we now have a complete (albeit with a blank UI) HTML/JS Custom to
 ├── Uninstall.bat
 └── Uninstaller.psi
 ```
+
+You can download the script to create this structure from GitHub. <TODO>
 
 ## Creating The HTML UI
 
