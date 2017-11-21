@@ -62,6 +62,50 @@ The easiest way to fix the issue is to edit them in here. However, I'm lazy ... 
 
 - Finally, repackage and retest!
 
+### Tool Annotation
+
+The only disadvantage to this approach is that while the interface tool is correctly configured and will work fine, the annotation tab in the configuration panel will show the old Name (e.g. `Text Box (14)`) rather than the new one (e.g. `FieldName`):
+
+![Old Tool Name](assets/recordIDMacroJSUI/old-tool-name.jpg)
+
+In order to fix this you need to correct the `Name` element in the `Annotation` element for each tool. For example change:
+
+```xml
+    <Node ToolID="14">
+      <GuiSettings Plugin="AlteryxGuiToolkit.Questions.TextBox.QuestionTextBox">
+        <Position x="750" y="42" width="59" height="59" />
+      </GuiSettings>
+      <Properties>
+        <Configuration />
+        <Annotation DisplayMode="0">
+          <Name />
+          <DefaultAnnotationText />
+          <Left value="False" />
+        </Annotation>
+      </Properties>
+    </Node>
+```
+
+to
+
+```xml
+    <Node ToolID="14">
+      <GuiSettings Plugin="AlteryxGuiToolkit.Questions.TextBox.QuestionTextBox">
+        <Position x="750" y="42" width="59" height="59" />
+      </GuiSettings>
+      <Properties>
+        <Configuration />
+        <Annotation DisplayMode="0">
+          <Name>FieldName</Name>
+          <DefaultAnnotationText />
+          <Left value="False" />
+        </Annotation>
+      </Properties>
+    </Node>
+```
+
+
+
 ## Creating the JS Tool
 
 Before we can go much further we need to create a JS tool structure needed:
@@ -151,10 +195,10 @@ The new config file looks like:
     <EngineSettings EngineDLL="Macro" EngineDLLEntryPoint="GroupedRecordIDJS/Supporting_Macros/GroupedRecordID.yxmc" SDKVersion="10.1"/>
     <GuiSettings Html="GroupedRecordIDGUI.html" Icon="logo.png" SDKVersion="10.1">
         <InputConnections>
-            <Connections Name="Input" AllowMultiple="False" Optional="False" Type="Connection"/>
+            <Connection Name="Input" AllowMultiple="False" Optional="False" Type="Connection"/>
         </InputConnections>
         <OutputConnections>
-            <Connections Name="Output7" AllowMultiple="False" Optional="" Type="Connection"/>
+            <Connection Name="Output7" AllowMultiple="False" Optional="" Type="Connection"/>
         </OutputConnections>
     </GuiSettings>
     <Properties>
@@ -192,7 +236,7 @@ To create an HTML UI for the tool, first we need an entry HTML file called `<Too
 </html>
 ```
 
-For the JavaScript, the following is a good starting point (it does nothing but [puts places holders ready to go):
+For the JavaScript, the following is a good starting point (it does nothing but puts placeholders in ready to be filled in and used):
 
 ```javascript
 /**
@@ -201,7 +245,7 @@ For the JavaScript, the following is a good starting point (it does nothing but 
  * @param AlteryxDataItems The data items in use on this page.
  * @param json Configuration
  */
-Alteryx.GUI.BeforeLoad = (manager, dataItems, json) => {
+Alteryx.Gui.BeforeLoad = (manager, AlteryxDataItems, json) => {
 }
 
 /**
@@ -209,15 +253,15 @@ Alteryx.GUI.BeforeLoad = (manager, dataItems, json) => {
  * @param manager The data manager.
  * @param AlteryxDataItems The data items in use on this page.
  */
-Alteryx.GUI.AfterLoad = (manager, AlteryxDataItems) => {
+Alteryx.Gui.AfterLoad = (manager, AlteryxDataItems) => {
 }
 
 /**
  * Reformat the JSON to the style we need
  * @param json Configuration
  */
-Alteryx.GUI.BeforeGetConfiguration: (json) =>  {
-    return json
+Alteryx.Gui.BeforeGetConfiguration: (json) =>  {
+  return json
 }
 
 /**
@@ -225,7 +269,7 @@ Alteryx.GUI.BeforeGetConfiguration: (json) =>  {
  * @param manager The data manager.
  * @returns {string}
  */
-Alteryx.GUI.Annotation = (manager) => ""
+Alteryx.Gui.Annotation = (manager) => ''
 ```
 
 ### Installer (and Uninstaller)
@@ -251,3 +295,74 @@ At this point, we now have a complete (albeit with a blank UI) HTML/JS Custom to
 ```
 
 ## Creating The HTML UI
+
+To add the UI controls we need to go and edit the HTML file `GroupedRecordIDJSGUI.html`. For this pass, the goal is just to recreate the Macro interface within HTML. The current UI looks like:
+
+![Macro UI](/assets/recordIDMacroJSUI/macro-ui.jpg)
+
+This has a resonable number of the interface tools in here to reproduce. Alteryx provide a pretty straight forward SDK to build your UI from. 
+
+### Field Name: Text Box and Simple String
+
+Starting from the top, there is a TextBox contol with a default value of `RecordID`. This is stored in a `Field Name` value. The original Text Box configuration looks like:
+
+![Text Box Configuration](/assets/recordIDMacroJSUI/textbox-configuration.jpg)
+
+First add the plugin widget to the HTML:
+
+```html
+<ayx data-ui-props='{type:"TextBox", widgetId:"dataFieldName"}'></ayx>
+```
+
+In order to set up the default value and bind it to the text box, add the following to the `BeforeLoad` section of the JavaScript file.
+
+```javascript
+  if (!manager.getDataItem('FieldName')) {
+    const dataItem = new AlteryxDataItems.SimpleString('FieldName', {})
+    dataItem.setValue('RecordID')
+    manager.addDataItem(dataItem)
+  }
+  manager.bindDataItemToWidget(manager.getDataItem('FieldName'), 'dataFieldName')
+```
+
+For the sake of being a bit of a reference guide. 
+
+#### Mulit-Line Text Box
+
+For a multi-line text box you use:
+
+```html
+<ayx data-ui-props='{type:"TextArea", widgetId:"TextArea1", rows:5}'></ayx>
+<ayx data-ui-props='{type:"TextArea", widgetId:"TextArea2", rows:2, resizable:false, minRows:1, maxRows:10}'></ayx>
+```
+
+You have a little more control on a JavaScript Text Area than on a Interface Text Box. You can add the following options:
+
+- *rows*: integer, number of rows to display
+- *resizable*: boolean, allow the text area to be resized
+- *minRows*: integer, minimum number of rows for text area (**undocumented**)
+- *maxRows*: integer, maximum number of rows for text area (**undocumented**)
+
+#### Passwords
+
+A password text box is a little different. It needs to be set up on the DataItem rather than the plugin widget. The HTML is exactly the same as the TextBox. The JavaScript looks like:
+
+```javascript
+  if (!manager.getDataItem('Password')) {
+    const dataItem = new AlteryxDataItems.SimpleString('Password', {password: true})
+    manager.addDataItem(dataItem)
+  }
+  manager.bindDataItemToWidget(manager.getDataItem('Field Name'), 'dataFieldName')
+```
+
+If you are building a UI without the plugin widgets, then a little special handling on the binding to account for the asynchronous nature of decoding the value is needed. You can subscribe tp the `registerPropertyListener` on the DataItem:
+
+```javascript
+userPass.registerPropertyListener('value', (propertyChangeEvent)  => {
+  document.getElementById('userPass').value = propertyChangeEvent.value
+})
+```
+
+### Check Box and Simple Bool
+
+The next control is a CheckBox. 
