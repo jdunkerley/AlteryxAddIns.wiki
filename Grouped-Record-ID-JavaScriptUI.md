@@ -104,7 +104,7 @@ to
     </Node>
 ```
 
-
+<TODO>
 
 ## Creating the JS Tool
 
@@ -313,18 +313,17 @@ Starting from the top, there is a TextBox contol with a default value of `Record
 First add the plugin widget to the HTML:
 
 ```html
+<label for="dataFieldName">Field Name</label>
 <ayx data-ui-props='{type:"TextBox", widgetId:"dataFieldName"}'></ayx>
 ```
 
 In order to set up the default value and bind it to the text box, add the following to the `BeforeLoad` section of the JavaScript file.
 
 ```javascript
-  if (!manager.getDataItem('FieldName')) {
-    const dataItem = new AlteryxDataItems.SimpleString('FieldName', {})
-    dataItem.setValue('RecordID')
-    manager.addDataItem(dataItem)
-  }
-  manager.bindDataItemToWidget(manager.getDataItem('FieldName'), 'dataFieldName')
+  const dataFieldNameItem = new AlteryxDataItems.SimpleString('FieldName', {})
+  dataFieldNameItem.setValue('RecordID')
+  manager.addDataItem(dataFieldNameItem)
+  manager.bindDataItemToWidget(dataFieldNameItem, 'dataFieldName')
 ```
 
 For the sake of being a bit of a reference guide. 
@@ -350,21 +349,102 @@ You have a little more control on a JavaScript Text Area than on a Interface Tex
 A password text box is a little different. It needs to be set up on the DataItem rather than the plugin widget. The HTML is exactly the same as the TextBox. The JavaScript looks like:
 
 ```javascript
-  if (!manager.getDataItem('Password')) {
-    const dataItem = new AlteryxDataItems.SimpleString('Password', {password: true})
-    manager.addDataItem(dataItem)
-  }
-  manager.bindDataItemToWidget(manager.getDataItem('Field Name'), 'dataFieldName')
+  const dataPasswordItem = new AlteryxDataItems.SimpleString('Password', {password: true})
+  manager.addDataItem(dataPasswordItem)
+  manager.bindDataItemToWidget(dataPasswordItem, 'dataPassword')
 ```
 
 If you are building a UI without the plugin widgets, then a little special handling on the binding to account for the asynchronous nature of decoding the value is needed. You can subscribe tp the `registerPropertyListener` on the DataItem:
 
 ```javascript
-userPass.registerPropertyListener('value', (propertyChangeEvent)  => {
-  document.getElementById('userPass').value = propertyChangeEvent.value
-})
+  userPass.registerPropertyListener('value', (propertyChangeEvent)  => {
+    document.getElementById('userPass').value = propertyChangeEvent.value
+  })
 ```
 
 ### Check Box and Simple Bool
 
-The next control is a CheckBox. 
+The next control is a CheckBox. Version 1 of the JavaScript API had toggle switches but at present I don't believe these are available in Version 2 (Beta)
+
+The HTML component looks like:
+
+```html
+<ayx data-ui-props='{type:"CheckBox", widgetId:"dataLastColumn", label:"Add Field As Last Column"}'></ayx>
+```
+
+Again, the binding to the field needs to be done within JavaScript. 
+
+```javascript
+  const dataLastColumnItem = new AlteryxDataItems.SimpleBool('LastColumn', {})
+  manager.addDataItem(dataLastColumnItem)
+  manager.bindDataItemToWidget(dataLastColumnItem, 'dataLastColumn')
+```
+
+The default value is unchecked. If you want to have a default of checked then add:
+
+```javascript
+  dataLastColumnItem.setValue(true)
+```
+
+### Field Type Drop Down
+
+The drop down box needs a different backing data item, a StringSelector but otherwise this is similar to the other tools.
+
+```html
+<label for="dataFieldType">Field Type</label>
+<ayx data-ui-props='{type:"DropDown", widgetId:"dataFieldType"}'></ayx>
+```
+
+The DataItem has the options that can be displayed as well as the default value as in the previous cases.
+
+```javascript
+  const dataFieldTypeItem = new AlteryxDataItems.StringSelector('FieldType', {
+    optionList: [
+      'Byte',
+      'Int16',
+      'Int32',
+      'Int64',
+      'String',
+      'WString',
+      'V_String',
+      'V_WString'
+    ].map(a => { return {label: a, value: a} })
+  })
+  dataFieldTypeItem.setValue('Int64')
+  manager.addDataItem(dataFieldTypeItem)
+  manager.bindDataItemToWidget(dataFieldTypeItem, 'dataFieldType')
+```
+
+The options list is an array of objects with properties `value` and `label`. In the case above, it maps from an array of string to an array of objects. The default value needs to be equal to the value not the label if they are not the same.
+
+#### Other modes for the Drop Down widgets
+
+In macro UI, the Drop Down tool can be used in a variety of ways:
+
+- Field Types
+- Fixed list (Manually set values)
+- External source
+- Datasets (Allocate, Geocoder, etc)
+
+The easiest way to do Field types is to expand the list above to the complete set:
+
+```javascript
+  const dataFieldTypeItem = new AlteryxDataItems.StringSelector('FieldType', {
+    optionList: ['Blob', 'Bool', 'Byte', 'Int16', 'Int32', 'Int64', 'FixedDecimal', 'Float', 'Double', 'String', 'WString', 'V_String', 'V_WString', 'Date', 'Time', 'DateTime', 'SpatialObj']
+      .map(a => { return {label: a, value: a} })
+  })
+```
+
+Fixed list can be done either as with the field list (if you want label and value the same) or something like:
+
+```javascript
+  const dataFieldTypeItem = new AlteryxDataItems.StringSelector('FieldType', {
+    optionList: [
+      {label: 'alpha', value: 1},
+      {label: 'beta', value: 2},
+      {label: 'gamma', value: 3}
+    ]
+  })
+```
+
+Importing from an external source will be a little more fiddly. The JavaScript SDK is build on top of [CEF](https://bitbucket.org/chromiumembedded/cef) but you do not have Node. 
