@@ -282,7 +282,7 @@ At this point, we now have a complete (albeit with a blank UI) HTML/JS Custom to
 
 ```none
 ├── GroupedRecordIDJS
-│   └── Supporting_Macros
+│   ├── Supporting_Macros
 │   │   └── GroupedRecordID.yxmc
 │   ├── GroupedRecordIDJSGUI.html
 │   ├── GroupedRecordIDJSGUI.js
@@ -300,7 +300,7 @@ You can download the script to create this structure from GitHub. <TODO>
 
 To add the UI controls we need to go and edit the HTML file `GroupedRecordIDJSGUI.html`. For this pass, the goal is just to recreate the Macro interface within HTML. The current UI looks like:
 
-![Macro UI](/assets/recordIDMacroJSUI/macro-ui.jpg)
+![Macro UI](assets/recordIDMacroJSUI/macro-ui.jpg)
 
 This has a resonable number of the interface tools in here to reproduce. Alteryx provide a pretty straight forward SDK to build your UI from. 
 
@@ -308,7 +308,7 @@ This has a resonable number of the interface tools in here to reproduce. Alteryx
 
 Starting from the top, there is a TextBox contol with a default value of `RecordID`. This is stored in a `Field Name` value. The original Text Box configuration looks like:
 
-![Text Box Configuration](/assets/recordIDMacroJSUI/textbox-configuration.jpg)
+![Text Box Configuration](assets/recordIDMacroJSUI/textbox-configuration.jpg)
 
 First add the plugin widget to the HTML:
 
@@ -326,7 +326,7 @@ In order to set up the default value and bind it to the text box, add the follow
   manager.bindDataItemToWidget(dataFieldNameItem, 'dataFieldName')
 ```
 
-![HTML Text Box](/assets/recordIDMacroJSUI/html-textbox.jpg)
+![HTML Text Box](assets/recordIDMacroJSUI/html-textbox.jpg)
 
 For the sake of being a bit of a reference guide. 
 
@@ -382,7 +382,7 @@ Again, the binding to the field needs to be done within JavaScript.
   manager.bindDataItemToWidget(dataLastColumnItem, 'dataLastColumn')
 ```
 
-![HTML Check Box](/assets/recordIDMacroJSUI/html-checkbox.jpg)
+![HTML Check Box](assets/recordIDMacroJSUI/html-checkbox.jpg)
 
 The default value is unchecked. If you want to have a default of checked then add:
 
@@ -419,7 +419,7 @@ The DataItem has the options that can be displayed as well as the default value 
   manager.bindDataItemToWidget(dataFieldTypeItem, 'dataFieldType')
 ```
 
-![HTML Drop Down Box](/assets/recordIDMacroJSUI/html-dropdown.jpg)
+![HTML Drop Down Box](assets/recordIDMacroJSUI/html-dropdown.jpg)
 
 The options list is an array of objects with properties `value` and `label`. In the case above, it maps from an array of string to an array of objects. The default value needs to be equal to the value not the label if they are not the same.
 
@@ -482,7 +482,7 @@ Fields from a connected tool is done using a different Data Item - a `FielsSelec
 
 Note you must include the manager in the constuctor parameter or the data item will fail to be created:
 
-![Field Selector Parameters](/assets/recordIDMacroJSUI/fieldselector.jpg)
+![Field Selector Parameters](assets/recordIDMacroJSUI/fieldselector.jpg)
 
 The options for the FieldType are:
 
