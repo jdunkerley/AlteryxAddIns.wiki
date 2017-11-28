@@ -326,6 +326,8 @@ In order to set up the default value and bind it to the text box, add the follow
   manager.bindDataItemToWidget(dataFieldNameItem, 'dataFieldName')
 ```
 
+![HTML Text Box](/assets/recordIDMacroJSUI/html-textbox.jpg)
+
 For the sake of being a bit of a reference guide. 
 
 #### Mulit-Line Text Box
@@ -380,6 +382,8 @@ Again, the binding to the field needs to be done within JavaScript.
   manager.bindDataItemToWidget(dataLastColumnItem, 'dataLastColumn')
 ```
 
+![HTML Check Box](/assets/recordIDMacroJSUI/html-checkbox.jpg)
+
 The default value is unchecked. If you want to have a default of checked then add:
 
 ```javascript
@@ -415,16 +419,20 @@ The DataItem has the options that can be displayed as well as the default value 
   manager.bindDataItemToWidget(dataFieldTypeItem, 'dataFieldType')
 ```
 
+![HTML Drop Down Box](/assets/recordIDMacroJSUI/html-dropdown.jpg)
+
 The options list is an array of objects with properties `value` and `label`. In the case above, it maps from an array of string to an array of objects. The default value needs to be equal to the value not the label if they are not the same.
 
 #### Other modes for the Drop Down widgets
 
 In macro UI, the Drop Down tool can be used in a variety of ways:
 
-- Field Types
+- Field types
 - Fixed list (Manually set values)
 - External source
+- Fields from a connected tool
 - Datasets (Allocate, Geocoder, etc)
+- File browse
 
 The easiest way to do Field types is to expand the list above to the complete set:
 
@@ -447,4 +455,51 @@ Fixed list can be done either as with the field list (if you want label and valu
   })
 ```
 
-Importing from an external source will be a little more fiddly. The JavaScript SDK is build on top of [CEF](https://bitbucket.org/chromiumembedded/cef) but you do not have Node. 
+Importing from an external source will be a little more fiddly. The JavaScript SDK is build on top of [CEF](https://bitbucket.org/chromiumembedded/cef) but you do not have Node. Something like the following should work:
+
+```javascript
+  const dataFieldTypeItem = new AlteryxDataItems.StringSelector('FieldType', {disabled: true})
+  const xhr = new XMLHttpRequest()
+  xhr.addEventListener('load', e => {
+    if (xhr.readyState === 4) {
+      dataFieldTypeItem.setOptionListFromStrings(xhr.responseText.replace('\r', '').split('\n'))
+      dataFieldTypeItem.setDisabled(false)
+    }
+  })
+  xhr.open('GET', 'items.txt')
+  xhr.send()
+  manager.addDataItem(dataFieldTypeItem)
+  manager.bindDataItemToWidget(dataFieldTypeItem, 'dataFieldType')
+```
+
+Fields from a connected tool is done using a different Data Item - a `FielsSelector`. The code below takes the fields from the first connection and is filtered to Numeric fields. 
+
+```javascript
+  const dataInputFieldItem = new AlteryxDataItems.FieldSelector('InputField', {manager: manager, connectionIndex: 0, anchorIndex: 0, fieldType: 'Numeric'})
+  manager.addDataItem(dataInputFieldItem)
+  manager.bindDataItemToWidget(dataInputFieldItem, 'dataInputField')
+```
+
+Note you must include the manager in the constuctor parameter or the data item will fail to be created:
+
+![Field Selector Parameters](/assets/recordIDMacroJSUI/fieldselector.jpg)
+
+The options for the FieldType are:
+
+- All (default)
+- NoBinary
+- NoBlob
+- NoSpatial
+- String
+- Date
+- DateOrTime
+- StringOrDate
+- NumericOrString
+- Numeric
+- SpatialObj
+- Bool
+- Time
+- Blob
+
+As for the DataSets and File Browse, I am not sure the best way to reproduce this functionality.
+
