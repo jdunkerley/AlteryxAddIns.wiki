@@ -19,7 +19,7 @@ Before we start building the JS UI, let's take a look at the XML configuration o
 </Configuration>
 ```
 
-While this was fine when I was building the macro (as I just drag lines), my programmer hat hates these names so we need to do some tweaks to the Macro. If you go to the annotation tab within the configuration panel for the interface tools you will find a name entry:
+While this was fine when I was building the macro (as I just drag lines), my programmer hat hates these names, so we need to do some tweaks to the Macro. If you go to the annotation tab within the configuration panel for the interface tools you will find a name entry:
 
 ![Annotation Tab](assets/recordIDMacroJSUI/listbox-annotation.jpg)
 
@@ -27,7 +27,7 @@ The easiest way to fix the issue is to edit them in here. However, I'm lazy ... 
 
 - Open the folder containing the macro in Visual Studio Code
 - Open the macro in the text editor
-- Find the questions section (The VS Code XML TreeView is great):
+- Find the questions section (The VS Code XML TreeView is excellent):
 
 ```xml
           <Questions>
@@ -68,7 +68,7 @@ The only disadvantage to this approach is that while the interface tool is corre
 
 ![Old Tool Name](assets/recordIDMacroJSUI/old-tool-name.jpg)
 
-In order to fix this, you need to correct the `Name` element in the `Annotation` element for each tool. For example change:
+To fix this, you need to correct the `Name` element in the `Annotation` element for each tool. For example change:
 
 ```xml
     <Node ToolID="14">
@@ -108,11 +108,11 @@ The easiest way to correct this is to just edit with the designer.
 
 ## Creating the JS Tool
 
-Before we can go much further we need to create a JS tool structure needed:
+Before we can go much further, we need to create a JS tool structure. This consists of:
 
 - *Config file*: Metadata for the tool (describes input, output, category)
 - *Tool image file*: Image for ribbon
-- *Macro structure*
+- *Macro files*
 - *GUI HTML file*
 - *GUI JavaScript file*
 - *Installer Script*
@@ -142,7 +142,7 @@ Some changes to the structure of the configuration are needed from the YXI scrip
 
 - The properties section doesn't need changing
 
-The final alteration is to add the input and outputs to the `GuiSettings` entry. There are three types to deal with: Macro Input, Macro Output and Control Parameter Inputs (for Batch Macros). For Macro Inputs, the details we need can be found in the MacroInput tools configuration which looks like:
+The final alteration is to add the input and outputs to the `GuiSettings` entry. There are three types to deal with: Macro Input, Macro Output and Control Parameter Inputs (for Batch Macros). For Macro Inputs, the details we need can be found in the Macro Input tools configuration which looks like:
 
 ```xml
     <Node ToolID="3">
@@ -185,7 +185,7 @@ A small block of PowerShell takes care of this in the create script:
     }
 ```
 
-A similar block converts the outputs as well. There is a little special handling is needed for a batch macro inside the script as well.
+A similar block converts the outputs as well. There is a little extra handling needed for a batch macro inside the script as well.
 
 The new config file looks like:
 
@@ -274,7 +274,7 @@ Alteryx.Gui.Annotation = (manager) => ''
 
 ### Installer (and Uninstaller)
 
-The final piece of the setup puzzle is to set up an install script (to make it easy to develop). The idea of this installer is to create a Junction point within the Alteryx HTML Plugins folder to the JS file. The create JS tool script will grab the newest version of the Powershell scripts within the [Alteryx Omnibus](https://github.com/jdunkerley/AlteryxAddIns). There is both and [Installer](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/InstallerHTML.ps1) and [Uninstaller](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/UninstallerHTML.ps1). In addition it will create a couple batch files which call this with the correct argument for the tool.
+The final piece of the setup puzzle is to set up an install script (to make it easy to develop). The idea of this installer is to create a Junction point within the Alteryx HTML Plugins folder to the JS file. The create JS tool script will grab the newest version of the Powershell scripts within the [Alteryx Omnibus](https://github.com/jdunkerley/AlteryxAddIns). There is both and [Installer](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/InstallerHTML.ps1) and [Uninstaller](https://github.com/jdunkerley/AlteryxAddIns/blob/master/Scripts/UninstallerHTML.ps1). Also, it will create a couple of batch files which call this with the correct argument for the tool.
 
 ### Final Folder Structure
 
@@ -294,7 +294,7 @@ At this point, we now have a complete (albeit with a blank UI) HTML/JS Custom to
 └── Uninstaller.psi
 ```
 
-You can download the script to create this structure from [GitHub](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroYXI.ps1). Right click on the Raw link and select *Save link as ...* to download the script. It can then be run with a single argument of the path of the macro to convert.
+You can download the script to create this structure from [GitHub](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroYXI.ps1). Right-click on the Raw link and select *Save link as ...* to download the script. It can then be run with a single argument of the path of the macro to convert.
 
 ## Creating The HTML UI
 
@@ -302,11 +302,11 @@ To add the UI controls we need to go and edit the HTML file `GroupedRecordIDJSGU
 
 ![Macro UI](assets/recordIDMacroJSUI/macro-ui.jpg)
 
-This has a resonable number of the interface tools in here to reproduce. Alteryx provide a pretty straight forward SDK to build your UI from. 
+This has a reasonable number of the interface tools in here to reproduce. Alteryx, provide a pretty straightforward SDK to build your UI from. 
 
 ### Field Name: Text Box and Simple String
 
-Starting from the top, there is a TextBox contol with a default value of `RecordID`. This is stored in a `Field Name` value. The original [Text Box](https://help.alteryx.com/11.5/QuestionTextBox.htm) configuration looks like:
+Starting from the top, there is a TextBox control with a default value of `RecordID`. This is stored in a `Field Name` value. The original [Text Box](https://help.alteryx.com/11.5/QuestionTextBox.htm) configuration looks like:
 
 ![Text Box Configuration](assets/recordIDMacroJSUI/textbox-configuration.jpg)
 
@@ -317,9 +317,9 @@ First add the plugin widget to the HTML:
 <ayx data-ui-props='{type:"TextBox", widgetId:"dataFieldName"}'></ayx>
 ```
 
-The `ayx` tag defines the PlugIn Widget. It must have a `data-ui-props` which gives the constuctor arguments for building the widget. The tpye argument tells it what 
+The `ayx` tag defines the PlugIn Widget. It must have a `data-ui-props` which gives the constructor arguments for building the widget. The type argument tells it what 
 
-In order to set up the default value and bind it to the text box, add the following to the `BeforeLoad` section of the JavaScript file.
+To set up the default value and bind it to the text box, add the following to the `BeforeLoad` section of the JavaScript file.
 
 ```javascript
   const dataFieldNameItem = new AlteryxDataItems.SimpleString('FieldName', {})
@@ -341,7 +341,7 @@ For a multi-line text box you use:
 <ayx data-ui-props='{type:"TextArea", widgetId:"TextArea2", rows:2, resizable:false, minRows:1, maxRows:10}'></ayx>
 ```
 
-You have a little more control on a JavaScript Text Area than on a Interface Text Box. You can add the following options:
+You have a little more control over a JavaScript Text Area than on an Interface Text Box. You can add the following options:
 
 - *rows*: integer, number of rows to display
 - *resizable*: boolean, allow the text area to be resized
@@ -350,7 +350,7 @@ You have a little more control on a JavaScript Text Area than on a Interface Tex
 
 #### Passwords
 
-A password text box is a little different. It needs to be set up on the DataItem rather than the plugin widget. The HTML is exactly the same as the TextBox. The JavaScript looks like:
+A password text box is a little different. It needs to be set up on the DataItem rather than the plugin widget. The HTML is the same as the TextBox. The JavaScript looks like:
 
 ```javascript
   const dataPasswordItem = new AlteryxDataItems.SimpleString('Password', {password: true})
@@ -368,7 +368,7 @@ If you are building a UI without the plugin widgets, then a little special handl
 
 ### Check Box and Simple Bool
 
-The next control is a [CheckBox](https://help.alteryx.com/11.5/CheckBoxGroup.htm). Version 1 of the JavaScript API had toggle switches but at present I don't believe these are available in Version 2 (Beta)
+The next control is a [CheckBox](https://help.alteryx.com/11.5/CheckBoxGroup.htm). Version 1 of the JavaScript API had toggle switches, but at present, I don't believe these are available in Version 2 (Beta)
 
 The HTML component looks like:
 
@@ -394,7 +394,7 @@ The default value is unchecked. If you want to have a default of checked then ad
 
 ### Field Type Drop Down
 
-The [Drop Down](https://help.alteryx.com/11.5/DropDown.htm) box needs a different backing data item, a StringSelector but otherwise this is similar to the other tools.
+The [Drop Down](https://help.alteryx.com/11.5/DropDown.htm) box needs a different backing data item, a StringSelector but otherwise, this is similar to the other tools.
 
 ```html
 <label for="dataFieldType">Field Type</label>
@@ -423,7 +423,7 @@ The DataItem has the options that can be displayed as well as the default value 
 
 ![HTML Drop Down Box](assets/recordIDMacroJSUI/html-dropdown.jpg)
 
-The options list is an array of objects with properties `value` and `label`. In the case above, it maps from an array of string to an array of objects. The default value needs to be equal to the value not the label if they are not the same.
+The options list is an array of objects with properties `value` and `label`. In the case above, it maps from an array of string to an array of objects. The default value needs to be equal to the value, not the label if they are not the same.
 
 #### Other modes for the Drop Down widgets
 
@@ -433,7 +433,7 @@ In macro UI, the Drop Down tool can be used in a variety of ways:
 - Fixed list (Manually set values)
 - External source
 - Fields from a connected tool
-- Datasets (Allocate, Geocoder, etc)
+- Datasets (Allocate, Geocoder, etc.)
 - File browse
 
 The easiest way to do Field types is to expand the list above to the complete set:
@@ -445,7 +445,7 @@ The easiest way to do Field types is to expand the list above to the complete se
   })
 ```
 
-Fixed list can be done either as with the field list (if you want label and value the same) or something like:
+The fixed list can be done either as with the field list (if you want the label and value the same) or something like:
 
 ```javascript
   const dataFieldTypeItem = new AlteryxDataItems.StringSelector('FieldType', {
@@ -457,7 +457,7 @@ Fixed list can be done either as with the field list (if you want label and valu
   })
 ```
 
-Importing from an external source will be a little more fiddly. The JavaScript SDK is build on top of [CEF](https://bitbucket.org/chromiumembedded/cef) but you do not have Node. Something like the following should work:
+Importing from an external source will be a little more fiddly. The JavaScript SDK is built on top of [CEF](https://bitbucket.org/chromiumembedded/cef) but you do not have Node. Something like the following should work:
 
 ```javascript
   const dataFieldTypeItem = new AlteryxDataItems.StringSelector('FieldType', {disabled: true})
@@ -474,7 +474,7 @@ Importing from an external source will be a little more fiddly. The JavaScript S
   manager.bindDataItemToWidget(dataFieldTypeItem, 'dataFieldType')
 ```
 
-Fields from a connected tool is done using a different Data Item - a `FielsSelector`. The code below takes the fields from the first connection and is filtered to Numeric fields. 
+Fields from a connected tool are done using a different Data Item - a `FielsSelector`. The code below takes the fields from the first connection and is filtered to Numeric fields. 
 
 ```javascript
   const dataInputFieldItem = new AlteryxDataItems.FieldSelector('InputField', {manager: manager, connectionIndex: 0, anchorIndex: 0, fieldType: 'Numeric'})
@@ -482,7 +482,7 @@ Fields from a connected tool is done using a different Data Item - a `FielsSelec
   manager.bindDataItemToWidget(dataInputFieldItem, 'dataInputField')
 ```
 
-Note you must include the manager in the constuctor parameter or the data item will fail to be created:
+Note you must include the manager in the constructor parameter or the data item will fail to be created:
 
 ![Field Selector Parameters](assets/recordIDMacroJSUI/fieldselector.jpg)
 
@@ -507,7 +507,7 @@ As for the DataSets and File Browse, I am not sure the best way to reproduce thi
 
 #### Searchable Drop Drown  
 
-New in version 11.7, the Drop Down can be a searchable drop down box (or a combo box if you prefer the WinForms name) . Add a property to the `data-ui-props` of `searchable: true` and you get:
+New in version 11.7, the Drop Down can be a searchable drop down box (or a combo box if you prefer the WinForms name). Add a property to the `data-ui-props` of `searchable: true` and you get:
 
 ![Combo Box](assets/recordIDMacroJSUI/html-searchabledropbox.jpg)
 
@@ -531,7 +531,7 @@ The `String Size` is an integer value with a minimum value of 1 and maximum of 1
 <ayx data-ui-props='{type:"NumericSpinner", widgetId:"dataStringSize"}'></ayx>
 ```
 
-with the data item specifying the minimumn and maximum value:
+with the data item specifying the minimum and maximum value:
 
 ```javascript
   const dataStringSize = new AlteryxDataItems.ConstrainedInt('StringSize', {min: 1, max: 1073741823})
@@ -544,7 +544,7 @@ The results in:
 
 ![HTML Numeric Spinner](assets/recordIDMacroJSUI/html-numeric.jpg)
 
-The `ConstrainedInt` also allows for setting the `step` size. There is also an `allowedPrecision` setting which specified how many digit after the decimal point.  As far as I can tell there is no difference between the `ConstrainedInt` and `ConstrainedFloat` classes in the DataItems.
+The `ConstrainedInt` also allows for setting the `step` size. There is also an `allowedPrecision` setting which specified how many digits after the decimal point.  As far as I can tell there is no difference between the `ConstrainedInt` and `ConstrainedFloat` classes in the DataItems.
 
 ## List Boxes
 
@@ -567,7 +567,7 @@ with the data item defined as:
   manager.bindDataItemToWidget(dataGroupingFields, 'dataGroupingFields')
 ```
 
-In this mode the list box will create a custom list with the default separator of a comma. The macro uses a `","` separator with a leading and trailing `"`. While the delimiter is a constructor argument, there is no built in way add text at the start or the end directly. One To handle this is to adjust the JSON serialisation. The function below adjusts the data item so that it adds and removes `"` when converting to and from JSON:
+In this mode, the list box will create a custom list with the default separator of a comma. The macro uses a `","` separator with a leading and trailing `"`. While the delimiter is a constructor argument, there is no built-in way add text at the start or the end directly. One To handle this is to adjust the JSON serialization. The function below adjusts the data item so that it adds and removes `"` when converting to and from JSON:
 
 ```javascript
 function setJsonSerialiser (item) {
@@ -609,7 +609,7 @@ PowerShell -C "../Scripts/CreateYXI.ps1 -folder ./GroupedRecordIDJS -version 1.0
 
 ## Summary
 
-While still not a perfect UI, the macro now has an HTML UI which can built upon. It still does do everything I want. It works on the large scale and as with the macro is simple to distribute as a YXI file, but now looks a little bit prettier.
+While still not a perfect UI, the macro now has an HTML UI which can build upon. It still does do everything I want. It works on the large scale and as with the macro is simple to distribute as a YXI file, but now looks a little bit prettier.
 
 ### Resources
 
