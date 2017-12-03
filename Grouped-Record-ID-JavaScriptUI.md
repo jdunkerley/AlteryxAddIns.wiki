@@ -567,20 +567,63 @@ with the data item defined as:
   manager.bindDataItemToWidget(dataGroupingFields, 'dataGroupingFields')
 ```
 
-In this mode the list box will create a custom list with the default separator of a comma. The macro uses a `","` separator with a leading and trailing `"`. While the delimiter is a constructor arguemnt, there is no built in way add text at the start or the end directly. One To handle this is to use a temporary field. You can use the `BeforeGetConfiguration` and `AfterLoad` callback to copy the value as needed:
+In this mode the list box will create a custom list with the default separator of a comma. The macro uses a `","` separator with a leading and trailing `"`. While the delimiter is a constructor argument, there is no built in way add text at the start or the end directly. One To handle this is to adjust the JSON serialisation. The function below adjusts the data item so that it adds and removes `"` when converting to and from JSON:
 
 ```javascript
-Alteryx.Gui.AfterLoad = (manager, AlteryxDataItems) => {
-  const dataGroupingFields = manager.getDataItem('GroupingFieldsTemp')
-  dataGroupingFields.setValue(dataGroupingFields.getValue().replace(/^"|"$/, ''))
-}
-
-Alteryx.Gui.BeforeGetConfiguration = (json) => {
-  json.Configuration.GroupingFields = `"${json.Configuration.GroupingFields}"`
-  return json
+function setJsonSerialiser (item) {
+  const innerFn = item.fromJson
+  item.fromJson = (e, t, n) => (typeof n === 'string' && innerFn(e, t, n.replace(/(^")|("$)/g, '')))
+  item.toJson = (e, t) => e({ DataItem: `"${item.getValue().join(item.getDelimiter())}"`, DataName: item.getDataName() })
 }
 ```
 
-## Packaging as a YXI File
+The resulting UI looks like:
 
-## Whats Next
+![Macro List Boxes](assets/recordIDMacroJSUI/html-listbox.jpg)
+
+The list box has a few modes it can be used in. In terms of item list the 
+
+## Final HTML and Javascript
+
+With a little more work the final UI looks like:
+
+![Macro List Boxes](assets/recordIDMacroJSUI/finalui.jpg)
+
+Final scripts look like:
+
+<script src="https://gist.github.com/jdunkerley/39b0d95b454e9544814607718f93a48b.js"></script>
+
+## Testing and Packaging as a YXI File
+
+The last steps are to create the test macros and make sure all is working. A simple adjustment to the previous test workflows from the simple macro.
+
+To package it up as YXI file, I used the [CreateYXI](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroYXI.ps1) script which is part of Abacus tools. The script below packages the tool as a YXI:
+
+```bat
+pushd %~dp0
+PowerShell -C "Remove-Item ./GroupedRecordIDJS.yxi -Force"
+PowerShell -C "../Scripts/CreateYXI.ps1 -folder ./GroupedRecordIDJS -version 1.0.0 -imagePath ./GroupedRecordIDJS/logo.png"
+```
+
+![Macro List Boxes](assets/recordIDMacroJSUI/yxiinstaller.jpg)
+
+## Summary
+
+While still not a perfect UI, the macro now has an HTML UI which can built upon. It still does do everything I want. It works on the large scale and as with the macro is simple to distribute as a YXI file, but now looks a little bit prettier.
+
+### Resources
+
+**To download files from GitHub right click on the Raw link and choose `Save Link As ...`
+
+- [Source Code](https://github.com/jdunkerley/AlteryxRecordID/tree/master/MacroWithJSUI/GroupedRecordIDJS)
+- [Macro JS Test Workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/MacroWithJSUI/Test%20By%20MacroJS.yxmd)
+- [Macro JS Sample Workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/MacroWithJSUI/Example%20Workflow%20By%20Macro%20JS.yxmd)
+- [YXI File](https://github.com/jdunkerley/AlteryxRecordID/releases/download/MacroJS/GroupedRecordIDJS_1.0.0.yxi)
+- [CreateMacroJSTool script](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroJSTool.ps1)
+- [CreateYXI script](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateYXI.ps1)
+- [Git Hub Repository](https://github.com/jdunkerley/AlteryxRecordID)
+- [Source Code as of this Post](https://github.com/jdunkerley/AlteryxRecordID/archive/MacroJS.zip)
+
+### What's Next
+
+So now we have a simple macro with a basic HTML US, in the next post, I will add more custom JavaScript and look further into DataItems and PlugIn Widgets.
