@@ -104,7 +104,7 @@ to
     </Node>
 ```
 
-<TODO>
+The easiest way to correct this is to just edit with the designer. 
 
 ## Creating the JS Tool
 
@@ -294,7 +294,7 @@ At this point, we now have a complete (albeit with a blank UI) HTML/JS Custom to
 └── Uninstaller.psi
 ```
 
-You can download the script to create this structure from GitHub. <TODO>
+You can download the script to create this structure from [GitHub](https://github.com/jdunkerley/AlteryxRecordID/blob/master/Scripts/CreateMacroYXI.ps1). Right click on the Raw link and select *Save link as ...* to download the script. It can then be run with a single argument of the path of the macro to convert.
 
 ## Creating The HTML UI
 
@@ -306,7 +306,7 @@ This has a resonable number of the interface tools in here to reproduce. Alteryx
 
 ### Field Name: Text Box and Simple String
 
-Starting from the top, there is a TextBox contol with a default value of `RecordID`. This is stored in a `Field Name` value. The original Text Box configuration looks like:
+Starting from the top, there is a TextBox contol with a default value of `RecordID`. This is stored in a `Field Name` value. The original [Text Box](https://help.alteryx.com/11.5/QuestionTextBox.htm) configuration looks like:
 
 ![Text Box Configuration](assets/recordIDMacroJSUI/textbox-configuration.jpg)
 
@@ -316,6 +316,8 @@ First add the plugin widget to the HTML:
 <label for="dataFieldName">Field Name</label>
 <ayx data-ui-props='{type:"TextBox", widgetId:"dataFieldName"}'></ayx>
 ```
+
+The `ayx` tag defines the PlugIn Widget. It must have a `data-ui-props` which gives the constuctor arguments for building the widget. The tpye argument tells it what 
 
 In order to set up the default value and bind it to the text box, add the following to the `BeforeLoad` section of the JavaScript file.
 
@@ -366,7 +368,7 @@ If you are building a UI without the plugin widgets, then a little special handl
 
 ### Check Box and Simple Bool
 
-The next control is a CheckBox. Version 1 of the JavaScript API had toggle switches but at present I don't believe these are available in Version 2 (Beta)
+The next control is a [CheckBox](https://help.alteryx.com/11.5/CheckBoxGroup.htm). Version 1 of the JavaScript API had toggle switches but at present I don't believe these are available in Version 2 (Beta)
 
 The HTML component looks like:
 
@@ -392,7 +394,7 @@ The default value is unchecked. If you want to have a default of checked then ad
 
 ### Field Type Drop Down
 
-The drop down box needs a different backing data item, a StringSelector but otherwise this is similar to the other tools.
+The [Drop Down](https://help.alteryx.com/11.5/DropDown.htm) box needs a different backing data item, a StringSelector but otherwise this is similar to the other tools.
 
 ```html
 <label for="dataFieldType">Field Type</label>
@@ -503,3 +505,82 @@ The options for the FieldType are:
 
 As for the DataSets and File Browse, I am not sure the best way to reproduce this functionality.
 
+#### Searchable Drop Drown  
+
+New in version 11.7, the Drop Down can be a searchable drop down box (or a combo box if you prefer the WinForms name) . Add a property to the `data-ui-props` of `searchable: true` and you get:
+
+![Combo Box](assets/recordIDMacroJSUI/html-searchabledropbox.jpg)
+
+A few additional options become available in searchable mode:
+
+- *caseSensitiveSearch*: boolean
+- *searchByLabelOrValue*: string enumeration of `label`, `value` or `both`
+- *placeholder*: string text to be displayed before value chosen
+- *clearable*: boolean adds a button to clean the text 
+
+## Numeric Spinners
+
+The next two controls in the original macro's UI are both [Numeric Up-Down](https://help.alteryx.com/11.5/NumericUpDown.htm) controls:
+
+![Numeric Up Down controla](assets/recordIDMacroJSUI/numeric-up-down.jpg)
+
+The `String Size` is an integer value with a minimum value of 1 and maximum of 1073741823 (the default length in a formula tool). In the HTML SDK this looks like:
+
+```html
+<label for="dataStringSize">String Size</label>
+<ayx data-ui-props='{type:"NumericSpinner", widgetId:"dataStringSize"}'></ayx>
+```
+
+with the data item specifying the minimumn and maximum value:
+
+```javascript
+  const dataStringSize = new AlteryxDataItems.ConstrainedInt('StringSize', {min: 1, max: 1073741823})
+  dataStringSize.setValue(5)
+  manager.addDataItem(dataStringSize)
+  manager.bindDataItemToWidget(dataStringSize, 'dataStringSize')
+```
+
+The results in:
+
+![HTML Numeric Spinner](assets/recordIDMacroJSUI/html-numeric.jpg)
+
+The `ConstrainedInt` also allows for setting the `step` size. There is also an `allowedPrecision` setting which specified how many digit after the decimal point.  As far as I can tell there is no difference between the `ConstrainedInt` and `ConstrainedFloat` classes in the DataItems.
+
+## List Boxes
+
+The last section of the original interface was built using [List Box](https://help.alteryx.com/11.5/ListBox.htm) tools set to display a list of fields:
+
+![Macro List Boxes](assets/recordIDMacroJSUI/list-boxes.jpg)
+
+In all cases, these are configured to create 'Custom Lists'. In 11.7 Alteryx added List Boxes to the HTML SDK. The code for these look like:
+
+```html
+<label for="dataGroupingFields">Grouping Fields</label>
+<ayx data-ui-props='{type:"ListBox", widgetId:"dataGroupingFields", searchable: false}'></ayx>
+```
+
+with the data item defined as:
+
+```javascript
+  const dataGroupingFields = new AlteryxDataItems.FieldSelectorMulti('GroupingFields', {manager: manager, connectionIndex: 0, anchorIndex: 0, delimiter: '","'})
+  manager.addDataItem(dataGroupingFields)
+  manager.bindDataItemToWidget(dataGroupingFields, 'dataGroupingFields')
+```
+
+In this mode the list box will create a custom list with the default separator of a comma. The macro uses a `","` separator with a leading and trailing `"`. While the delimiter is a constructor arguemnt, there is no built in way add text at the start or the end directly. One To handle this is to use a temporary field. You can use the `BeforeGetConfiguration` and `AfterLoad` callback to copy the value as needed:
+
+```javascript
+Alteryx.Gui.AfterLoad = (manager, AlteryxDataItems) => {
+  const dataGroupingFields = manager.getDataItem('GroupingFieldsTemp')
+  dataGroupingFields.setValue(dataGroupingFields.getValue().replace(/^"|"$/, ''))
+}
+
+Alteryx.Gui.BeforeGetConfiguration = (json) => {
+  json.Configuration.GroupingFields = `"${json.Configuration.GroupingFields}"`
+  return json
+}
+```
+
+## Packaging as a YXI File
+
+## Whats Next
