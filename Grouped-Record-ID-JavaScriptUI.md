@@ -289,7 +289,7 @@ At this point, we now have a complete (albeit with a blank UI) HTML/JS Custom to
 │   ├── GroupedRecordIDJSConfig.js
 |   └── logo.png
 ├── Install.bat
-├── Install.ps1
+├── Installer.ps1
 ├── Uninstall.bat
 └── Uninstaller.psi
 ```
@@ -317,7 +317,7 @@ First add the plugin widget to the HTML:
 <ayx data-ui-props='{type:"TextBox", widgetId:"dataFieldName"}'></ayx>
 ```
 
-The `ayx` tag defines the PlugIn Widget. It must have a `data-ui-props` which gives the constructor arguments for building the widget. The type argument tells it what 
+The `ayx` tag defines the PlugIn Widget. It must have a `data-ui-props` which gives the constructor arguments for building the widget. The type argument tells it what to build and the other arguments are given after this. All the Plugin widgets are based on React components.
 
 To set up the default value and bind it to the text box, add the following to the `BeforeLoad` section of the JavaScript file.
 
@@ -330,7 +330,7 @@ To set up the default value and bind it to the text box, add the following to th
 
 ![HTML Text Box](assets/recordIDMacroJSUI/html-textbox.jpg)
 
-For the sake of being a bit of a reference guide. 
+For the sake of being a bit of a reference guide here are some of the other options for the TextBox control.
 
 #### Mulit-Line Text Box
 
@@ -358,7 +358,7 @@ A password text box is a little different. It needs to be set up on the DataItem
   manager.bindDataItemToWidget(dataPasswordItem, 'dataPassword')
 ```
 
-If you are building a UI without the plugin widgets, then a little special handling on the binding to account for the asynchronous nature of decoding the value is needed. You can subscribe tp the `registerPropertyListener` on the DataItem:
+If you are building a UI without the plugin widgets, then a little special handling on the binding to account for the asynchronous nature of decoding the value is needed. You can subscribe to changes of value via the `registerPropertyListener` method on the DataItem:
 
 ```javascript
   userPass.registerPropertyListener('value', (propertyChangeEvent)  => {
@@ -368,9 +368,7 @@ If you are building a UI without the plugin widgets, then a little special handl
 
 ### Check Box and Simple Bool
 
-The next control is a [CheckBox](https://help.alteryx.com/11.5/CheckBoxGroup.htm). Version 1 of the JavaScript API had toggle switches, but at present, I don't believe these are available in Version 2 (Beta)
-
-The HTML component looks like:
+The next control is a [CheckBox](https://help.alteryx.com/11.5/CheckBoxGroup.htm). Version 1 of the JavaScript API had toggle switches, but at present, I don't believe these are available in Version 2. The HTML component looks like:
 
 ```html
 <ayx data-ui-props='{type:"CheckBox", widgetId:"dataLastColumn", label:"Add Field As Last Column"}'></ayx>
@@ -581,7 +579,7 @@ The resulting UI looks like:
 
 ![Macro List Boxes](assets/recordIDMacroJSUI/html-listbox.jpg)
 
-The list box has a few modes it can be used in. In terms of item list the 
+The list box has a few modes it can be used in. In terms of the item list, it is very similar to the drop down box for setting up except you need to use a `FieldSelectorMulti` or a `StringSelectorMulti` data item to populate the list. The ListBox itself has a small amount of customisation available to hide the search bar or info row. 
 
 ## Final HTML and Javascript
 
@@ -605,7 +603,7 @@ PowerShell -C "Remove-Item ./GroupedRecordIDJS.yxi -Force"
 PowerShell -C "../Scripts/CreateYXI.ps1 -folder ./GroupedRecordIDJS -version 1.0.0 -imagePath ./GroupedRecordIDJS/logo.png"
 ```
 
-![Macro List Boxes](assets/recordIDMacroJSUI/yxiinstaller.jpg)
+![Installer Screen](assets/recordIDMacroJSUI/yxiinstaller.jpg)
 
 ## Summary
 
