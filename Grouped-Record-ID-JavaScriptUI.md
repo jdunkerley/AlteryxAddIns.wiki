@@ -611,7 +611,7 @@ While still not a perfect UI, the macro now has an HTML UI which can build upon.
 
 ### Resources
 
-**To download files from GitHub right click on the Raw link and choose `Save Link As ...`
+**To download files from GitHub right click on the Raw link and choose `Save Link As ...`**
 
 - [Source Code](https://github.com/jdunkerley/AlteryxRecordID/tree/master/MacroWithJSUI/GroupedRecordIDJS)
 - [Macro JS Test Workflow](https://github.com/jdunkerley/AlteryxRecordID/blob/master/MacroWithJSUI/Test%20By%20MacroJS.yxmd)
