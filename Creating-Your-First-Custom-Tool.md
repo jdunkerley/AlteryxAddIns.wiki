@@ -1,6 +1,6 @@
 This is a walkthrough of creating a custom tool for Alteryx using the Omnibus framework. The tool we are going to create is an XML Input tool along the lines of the JSON Input tool.
 
-It based on version 0.5.3 of the Omnibus.Framework Nuget packages.
+It based on version 0.6 of the Omnibus.Framework Nuget packages.
 
 I generally have XML documentation comments within the code samples but this is optional, and in no way used by Alteryx.
 
