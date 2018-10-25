@@ -236,10 +236,12 @@ using OmniBus.Framework.Interfaces;
         public override bool PI_PushAllRecords(long nRecordLimit)
         {
             this.Output.Init(
-                FieldDescription.CreateRecordInfo(
+                new RecordInfoBuilder()
+                .AddFields(
                     new FieldDescription("XPath", FieldType.E_FT_V_WString),
                     new FieldDescription("InnerText", FieldType.E_FT_V_WString),
-                    new FieldDescription("InnerXml", FieldType.E_FT_V_WString)));
+                    new FieldDescription("InnerXml", FieldType.E_FT_V_WString))
+                .Build());
 
             this.Output.Close(true);
             return true;
