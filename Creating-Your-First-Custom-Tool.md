@@ -14,7 +14,7 @@ You will need to have a version of Visual Studio installed. [Visual Studio Commu
 
 You need to have Alteryx Designer installed on the same machine. The framework needs access to this to get the required DLLs. It will work with either an Admin or User install but will choose the Admin version over the User version if both are present. I do not believe you need to have a license installed for developing and building the tool in this tutorial but you won't be able to debug it.
 
-The OmniBus Framework is built on top of .Net 4.5. As I believe this is a requirement for Alteryx (the GUI is a .Net application) if you have Alteryx installed it should be present.
+The OmniBus Framework is built on top of .Net 4.6. As I believe this is a requirement for Alteryx (the GUI is a .Net application) if you have Alteryx installed it should be present. This is the same .Net version as 2018.3 uses.
 
 The process was developed on Windows 10 and has dependencies on PowerShell version 3.0 or above. This was installed inside Windows 8 and can be downloaded for Windows 7 if needed. Again, I have done only very limited testing outside of Windows 10.
 
@@ -25,7 +25,7 @@ The process was developed on Windows 10 and has dependencies on PowerShell versi
 - Open Visual Studio [[assets/newTool/OpenVisualStudio.jpg|alt=Open Visual Studio]]
 - Create a New C# Class Library Project (File => New Project... or Ctrl-Shift-N) [[assets/newTool/NewProjectDialog.jpg|alt=New Project Dialog]]
   - This must be a **Windows Classic Desktop**, not .Net Core or .Net Standard
-  - You need to target at least .Net 4.5 (as this is the version used by the framework)
+  - You need to target at least .Net 4.6 (as this is the version used by the framework)
 - Add the following NuGet Packages:
   - Omnibus.Framework.GUI
   - Omnibus.Framework
